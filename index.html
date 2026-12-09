@@ -426,6 +426,164 @@
   .b-mosh { background: linear-gradient(135deg, #d50000, #ff6d00); border-color: #ff9e80; }
   .b-circle { background: linear-gradient(135deg, #00c853, #aa00ff); border-color: #69f0ae; }
 
+  .mix-sub-label {
+    font-size: 0.52rem;
+    color: #fff59d;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 0 4px;
+    border-radius: 4px;
+    max-width: 96%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 外部音楽シンクロパネル（HUD下部折りたたみ） */
+  #sync-panel {
+    align-self: flex-end;
+    background: rgba(10, 14, 34, 0.92);
+    border: 1.5px solid #00f0ff;
+    border-radius: 14px;
+    padding: 8px 10px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    pointer-events: auto;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    width: min(94vw, 340px);
+  }
+  .sync-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .sync-bpm-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 900;
+    color: #00ffcc;
+    min-width: 72px;
+    text-align: center;
+  }
+  .sync-btn {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 900;
+    cursor: pointer;
+    flex: 1;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .sync-btn.tap {
+    background: linear-gradient(135deg, #00e5ff, #00e676);
+    color: #04101a;
+    border-color: #fff;
+    flex: 2;
+  }
+  .sync-btn.active {
+    background: linear-gradient(135deg, #ff00aa, #ff6a00);
+    border-color: #ffea00;
+    box-shadow: 0 0 10px rgba(255, 0, 170, 0.6);
+  }
+  .sync-btn.ochi.active {
+    background: linear-gradient(135deg, #0088ff, #00e5ff);
+    border-color: #fff;
+  }
+
+  /* MIX選択ドロワーモーダル */
+  #mix-drawer {
+    display: none;
+    z-index: 25;
+  }
+  .mix-tabs {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .mix-tab {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e0f7fa;
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .mix-tab.active {
+    background: linear-gradient(90deg, #00e5ff, #ff00aa);
+    color: #fff;
+    border-color: #fff;
+  }
+  .mix-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    text-align: left;
+    margin-bottom: 10px;
+  }
+  @media (min-width: 560px) {
+    .mix-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .mix-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    padding: 7px 8px;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .mix-card:hover { transform: translateY(-1px); border-color: #00f0ff; }
+  .mix-card.selected {
+    background: rgba(255, 0, 170, 0.22);
+    border-color: #ffea00;
+    box-shadow: 0 0 12px rgba(255, 234, 0, 0.45);
+  }
+  .mix-card-title { font-size: 0.78rem; font-weight: 900; color: #fff; }
+  .mix-card-sample {
+    font-size: 0.64rem;
+    color: #b2ebf2;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* タイトル画面サウンドモード選択 */
+  .audio-mode-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .audio-opt {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    padding: 7px 4px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .audio-opt.active {
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.35), rgba(0, 230, 118, 0.35));
+    border-color: #00ffcc;
+    box-shadow: 0 0 12px rgba(0, 255, 204, 0.4);
+  }
+
   .controls-hint {
     font-size: 0.64rem;
     color: rgba(255, 255, 255, 0.78);
@@ -650,10 +808,30 @@
 
       <div class="hud-right-col">
         <div class="hud-controls">
-          <button class="mini-btn" id="btn-joy">🕹️ スティック</button>
-          <button class="mini-btn" id="btn-gfx">✨ 高画質</button>
-          <button class="mini-btn" id="btn-mute">🔊 ON</button>
-          <button class="mini-btn end-btn" id="btn-finish">🏁 終了</button>
+          <button class="mini-btn" id="btn-mix-open">📜 MIX</button>
+          <button class="mini-btn" id="btn-sync-toggle">🎧 シンクロ</button>
+          <button class="mini-btn" id="btn-audio-mode">🎵 内蔵BGM</button>
+          <button class="mini-btn" id="btn-joy">🕹️</button>
+          <button class="mini-btn" id="btn-gfx">✨</button>
+          <button class="mini-btn end-btn" id="btn-finish">🏁</button>
+        </div>
+        <div id="sync-panel">
+          <div class="sync-row">
+            <span style="font-size:0.68rem; color:#8ce8ff; font-weight:900;">🎧 外部音楽シンクロ</span>
+            <span class="sync-bpm-val" id="sync-bpm-display">160 BPM</span>
+          </div>
+          <div class="sync-row">
+            <button class="sync-btn" id="btn-bpm-down">-5</button>
+            <button class="sync-btn tap" id="btn-tap-tempo">👆 TAP TEMPO (T)</button>
+            <button class="sync-btn" id="btn-bpm-up">+5</button>
+          </div>
+          <div class="sync-row">
+            <button class="sync-btn active" id="btn-sec-auto">AUTO</button>
+            <button class="sync-btn" id="btn-sec-a">Aメロ</button>
+            <button class="sync-btn" id="btn-sec-sabi">サビx1.5</button>
+            <button class="sync-btn ochi" id="btn-sec-ochi">✨落ちサビx3</button>
+            <button class="sync-btn" id="btn-sec-las">ラスサビx2</button>
+          </div>
         </div>
         <div id="minimap-wrap" title="会場レーダー">
           <canvas id="minimap" width="110" height="110"></canvas>
@@ -688,7 +866,9 @@
         <span class="emoji">🦘</span><span class="label">マサイ跳躍</span><span class="key-hint">SPACE</span>
       </button>
       <button class="act-btn b-call" id="act-call">
-        <span class="emoji">🐯</span><span class="label">家虎コール</span><span class="key-hint">KEY: 3</span>
+        <span class="emoji">📣</span>
+        <span class="label">MIX発動</span>
+        <span class="mix-sub-label" id="current-mix-badge">家虎</span>
       </button>
       <button class="act-btn b-lift" id="act-lift">
         <span class="emoji">🙌</span><span class="label">リフト切替</span><span class="key-hint">KEY: 4</span>
@@ -715,7 +895,29 @@
       </button>
     </div>
     <div class="controls-hint">
-      🖱️ ドラッグ/Q・Eで視点回転 ｜ ⌨️ WASD/矢印で360°自由移動 ｜ 🚧最前エリアx1.25 ｜ ✨落ちサビx3.0
+      🖱️ ドラッグ/Q・E視点 ｜ ⌨️ WASD移動 ｜ 📣 3:MIX発動 / M:MIX選択 / Z・X切替 ｜ 🎧 T:TAP TEMPO / B:即落ちサビ
+    </div>
+  </div>
+
+  <!-- MIX選択ドロワー（全18種＋ランダム） -->
+  <div class="modal-screen" id="mix-drawer">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h2 style="margin:0; font-size:1.15rem; color:#ffea00;">📜 MIX・コール選択（全18種）</h2>
+        <button class="mini-btn end-btn" id="btn-mix-close">✕ 閉じる</button>
+      </div>
+      <div class="mix-tabs" id="mix-tabs">
+        <button class="mix-tab active" data-cat="all">すべて(18)</button>
+        <button class="mix-tab" data-cat="royal">王道</button>
+        <button class="mix-tab" data-cat="chaos">カオス・ネタ</button>
+        <button class="mix-tab" data-cat="kojo">口上・特殊</button>
+        <button class="mix-tab" data-cat="global">海外</button>
+        <button class="mix-tab" id="btn-mix-random">🎲 ランダム: OFF</button>
+      </div>
+      <div class="mix-grid" id="mix-grid"></div>
+      <div style="font-size:0.7rem; color:#80deea;">
+        💡 発動中にボタン連打（または3キー連打）でフレーズを高速展開＆コンボ加速！
+      </div>
     </div>
   </div>
 
@@ -723,11 +925,18 @@
   <div class="modal-screen" id="title-screen">
     <div class="modal-card">
       <h1 class="game-title">合法厄介ライブ3D DX</h1>
-      <div class="game-subtitle">PC & MOBILE EDITION — FREE ROAM</div>
+      <div class="game-subtitle">MIX 18種 &amp; 外部BGM完全シンクロ EDITION</div>
       <div class="desc-box">
-        <b>PC・スマホ完全対応！</b> 左スティック（PCはWASD）で広いライブ会場を360度自由に駆け回り、<b>全10種類の厄介行為</b>を合法的にやりまくれ！<br>
-        🚧 <b>最前柵エリア</b>に行くとスコア1.25倍！ ✨ <b>落ちサビの静寂</b>を破壊するとスコア3倍＆観客総ツッコミ！<br>
-        <span style="opacity:0.75; font-size:0.73rem;">※フィクションです。現実のライブ現場ではルールとマナーを守りましょう。</span>
+        <b>全18種のMIX（幼児・田んぼ・混沌・ガチ恋・二郎など）</b>と<b>外部BGM裏再生シンクロ</b>を搭載！<br>
+        Spotify / YouTube 等で好きな曲を流しながら、<b>TAP TEMPO</b>でBPMを合わせ、推し曲の落ちサビで<b>✨落ちサビボタン</b>を押してMIXを叩き込め！
+      </div>
+      <div class="audio-mode-bar" id="title-audio-bar">
+        <button class="audio-opt active" data-amode="builtin">🎵 内蔵BGM+SE</button>
+        <button class="audio-opt" data-amode="external_se">🎧 外部BGM+SE</button>
+        <button class="audio-opt" data-amode="external_silent">🔇 外部BGM(無音)</button>
+      </div>
+      <div style="font-size:0.68rem; color:#ffcc80; margin-bottom:10px;">
+        ※スマホで裏の音楽アプリが止まる場合は「🔇 外部BGM(無音)」を推奨（AudioContextを起動しません）
       </div>
       <div class="mode-grid">
         <button class="mode-btn free" id="start-free">
@@ -770,7 +979,7 @@
 <script>
 /**
  * ============================================================================
- * デバイス判定 & Web Audio API サウンドエンジン (BPM160・iOS/Android対応)
+ * デバイス判定 & Web Audio API サウンドエンジン (可変BPM & 外部BGM完全保護)
  * ============================================================================
  */
 const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -778,7 +987,7 @@ const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 
 class SoundEngine {
   constructor() {
     this.ctx = null;
-    this.muted = false;
+    this.audioMode = 'builtin'; // 'builtin' | 'external_se' | 'external_silent'
     this.isPlayingBGM = false;
     this.bpm = 160;
     this.step = 0;
@@ -786,13 +995,44 @@ class SoundEngine {
     this.masterGain = null;
   }
 
+  setMode(mode) {
+    this.audioMode = mode;
+    if (mode === 'external_silent') {
+      this.stopBGM();
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+      }
+      return;
+    }
+    this.unlock();
+    if (this.masterGain && this.ctx) {
+      const vol = mode === 'external_se' ? 0.24 : 0.42;
+      this.masterGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.02);
+    }
+    if (mode === 'builtin' && state.running) {
+      this.startBGM();
+    } else {
+      this.stopBGM();
+    }
+  }
+
+  setBPM(newBpm) {
+    this.bpm = Math.max(60, Math.min(240, Math.round(newBpm)));
+    if (this.isPlayingBGM) {
+      this.stopBGM();
+      this.startBGM();
+    }
+  }
+
   unlock() {
+    // 完全無音モード時はモバイルの裏再生を止めないため AudioContext を一切起動しない
+    if (this.audioMode === 'external_silent') return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0 : 0.42;
+      this.masterGain.gain.value = this.audioMode === 'external_se' ? 0.24 : 0.42;
       this.masterGain.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
@@ -800,15 +1040,12 @@ class SoundEngine {
     }
   }
 
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.02);
-    }
-    return this.muted;
+  canPlaySE() {
+    return this.audioMode !== 'external_silent' && this.ctx && this.ctx.state === 'running';
   }
 
   startBGM() {
+    if (this.audioMode !== 'builtin') return;
     this.unlock();
     if (this.isPlayingBGM) return;
     this.isPlayingBGM = true;
@@ -823,7 +1060,7 @@ class SoundEngine {
   }
 
   playStep() {
-    if (!this.ctx || this.muted || this.ctx.state !== 'running') {
+    if (this.audioMode !== 'builtin' || !this.ctx || this.ctx.state !== 'running') {
       this.step = (this.step + 1) % 32;
       return;
     }
@@ -902,14 +1139,14 @@ class SoundEngine {
   }
 
   playUOCrack() {
-    if (!this.ctx || this.muted) return;
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
     this.playSynth(1500, 'triangle', now, 0.04, 0.4);
     this.playSynth(240, 'sine', now, 0.14, 0.2);
   }
 
   playBalrog() {
-    if (!this.ctx || this.muted) return;
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
     for (let i = 0; i < 6; i++) {
       this.playSynth(1100 + Math.random() * 700, 'square', now + i * 0.035, 0.035, 0.28);
@@ -925,7 +1162,7 @@ class SoundEngine {
   }
 
   playKougai() {
-    if (!this.ctx || this.muted) return;
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
     [523, 784, 1046, 1568].forEach((f, i) => {
       const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -940,7 +1177,7 @@ class SoundEngine {
   }
 
   playMasai(bonus) {
-    if (!this.ctx || this.muted) return;
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
     osc.type = 'sine';
@@ -951,15 +1188,15 @@ class SoundEngine {
     osc.start(now); osc.stop(now + 0.26);
   }
 
-  playCall(isOchisabi) {
-    if (!this.ctx || this.muted) return;
+  playCall(isOchisabi, pitchBoost = 1.0) {
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
-    const freqs = isOchisabi ? [523, 659, 784, 1046, 1318] : [440, 554, 659, 880];
-    freqs.forEach((f, i) => this.playSynth(f, 'sawtooth', now + i * 0.035, 0.16, isOchisabi ? 0.22 : 0.15));
+    const freqs = isOchisabi ? [523, 659, 784, 1046] : [440, 554, 659];
+    freqs.forEach((f, i) => this.playSynth(f * pitchBoost, 'sawtooth', now + i * 0.03, 0.13, isOchisabi ? 0.2 : 0.13));
   }
 
   playMosh() {
-    if (!this.ctx || this.muted) return;
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
     this.playKick(now, 0.65);
     this.playSnare(now + 0.05, 0.35);
@@ -967,19 +1204,19 @@ class SoundEngine {
   }
 
   playCircle() {
-    if (!this.ctx || this.muted) return;
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
     [330, 440, 554, 659, 880].forEach((f, i) => this.playSynth(f, 'triangle', now + i * 0.05, 0.18, 0.22));
   }
 
   playToggle(on) {
-    if (!this.ctx || this.muted) return;
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
     this.playSynth(on ? 580 : 320, 'triangle', now, 0.14, 0.24);
   }
 
   playBuzzer() {
-    if (!this.ctx || this.muted) return;
+    if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
     for (let i = 0; i < 2; i++) {
       this.playSynth(145, 'sawtooth', now + i * 0.15, 0.12, 0.42);
@@ -992,9 +1229,66 @@ const sound = new SoundEngine();
 
 /**
  * ============================================================================
- * ゲーム状態管理 & ランク定義
+ * 全18種MIXマスターデータ & ゲーム状態管理
  * ============================================================================
  */
+const MIX_LIST = [
+  { id: 'ietiger', name: 'イェッタイガー（家虎）', short: '家虎', cat: 'royal', color: '#ffea00',
+    phrases: ['あーっ！', 'イェッタイガー！', 'ファイボ！ワイパー！'],
+    reactions: ['家虎やめろ！', '落ちサビだぞ！', '出禁にしろ！'] },
+  { id: 'standard', name: 'スタンダードMIX（英語）', short: '英語MIX', cat: 'royal', color: '#ff5252',
+    phrases: ['タイガー！', 'ファイヤー！', 'サイバー！', 'ファイバー！', 'ダイバー！', 'バイバー！', 'ジャージャー！'],
+    reactions: ['王道きた！', '声デカすぎ！', '熱い！'] },
+  { id: 'japanese', name: '日本語MIX（虎火）', short: '日本語MIX', cat: 'royal', color: '#ff9100',
+    phrases: ['虎！', '火！', '人造！', '繊維！', '海女！', '振動！', '化繊！'],
+    reactions: ['虎火きた！', '2番の定番！', '喉大丈夫？'] },
+  { id: 'ainu', name: 'アイヌ語MIX（チャペ虎）', short: 'アイヌ語', cat: 'royal', color: '#00e5ff',
+    phrases: ['チャペ！', 'アペ！', 'カラ！', 'キナ！', 'ララ！', 'トゥスケ！', 'ミョーホントゥスケ！'],
+    reactions: ['チャペ虎！', 'トゥスケ！', '3番きたー！'] },
+  { id: 'chaos', name: '混沌MIX（ワールドカオス）', short: '混沌MIX', cat: 'chaos', color: '#e040fb',
+    phrases: ['ワ！ワ！ワ！ワ！', 'ワ！ワ！ワールドカオス！', '諸行！木暮！', '時雨！神楽！', '金剛山！翔烈山！'],
+    reactions: ['意味わからん！', '混沌きた！', 'カオスすぎ！'] },
+  { id: 'revchaos', name: '逆打ち混沌MIX', short: '逆混沌', cat: 'chaos', color: '#aa00ff',
+    phrases: ['翔烈山！金剛山！', '神楽！時雨！', '木暮！諸行！', 'ワールドカオス！'],
+    reactions: ['逆から打つな！', '玄人すぎる！', '頭バグる！'] },
+  { id: 'tanbo', name: '田んぼMIX（農業）', short: '田んぼMIX', cat: 'chaos', color: '#76ff03',
+    phrases: ['タ！タ！タ！タ！', '田んぼの様子がおかしい！', 'イネ！コメ！モミ！ヌカ！', '田植え！稲刈り！脱穀！'],
+    reactions: ['農繁期かよ！', '水入れろ！', '実り豊か草'] },
+  { id: 'baby', name: '幼児MIX（ばぶばぶ）', short: '幼児MIX', cat: 'chaos', color: '#ff80ab',
+    phrases: ['あ〜ばぶばぶばぶ！', 'まんま！だっこ！ねんね！', 'あんぱん！しょくぱん！', 'かれーぱん！ばぶぅ！'],
+    reactions: ['オムツ替えろ！', 'バブ帰れ！', '保育園行け！'] },
+  { id: 'gachikoi', name: 'ガチ恋口上', short: 'ガチ恋口上', cat: 'kojo', color: '#ff4081',
+    phrases: ['言いたいことがあるんだよ！', 'やっぱり推しがかわいいよ！', '好き好き大好きやっぱ好き！', 'やっと見つけたお姫様！', '世界で一番愛してる！', 'ア・イ・シ・テ・ル！'],
+    reactions: ['俺もー！', '愛してる！', '泣けるわ！'] },
+  { id: 'kahen3', name: '可変3連MIX', short: '可変3連', cat: 'kojo', color: '#00ffcc',
+    phrases: ['人造ファイヤファイボワイパー！', 'タイガータイガータタタタタイガー！', 'チャペアペカラキナ！', 'ミョーホントゥスケ👏ワイパー！', '人造繊維イェッタイガー！'],
+    reactions: ['息継ぎどこ！？', '滑舌すご！', '可変3連きた！'] },
+  { id: 'myohon', name: 'ミョーホントゥスケ広場', short: '広場MIX', cat: 'kojo', color: '#40c4ff',
+    phrases: ['ミョーホントゥスケ！', '化繊飛除去！', 'ジャージャー！', 'ファイボ！ワイパー！'],
+    reactions: ['広場始まった！', 'イントロ長っ！', '飛びすぎ！'] },
+  { id: 'encho', name: '園長MIX（ファボワ）', short: '園長MIX', cat: 'kojo', color: '#ffd740',
+    phrases: ['ファイボ！ワイパー！', 'ファーマー！ジャスパー！', 'ホワイパー！クーパー！', 'イエスクレイパー！'],
+    reactions: ['園長きた！', '語感良すぎ！', 'ファボワ！'] },
+  { id: 'bismarck', name: 'ビスマルク口上', short: 'ビスマルク', cat: 'kojo', color: '#69f0ae',
+    phrases: ['高まるよ！高まるよ！', '高まる低まるビスマルク！', 'シジマール！アルシンド！', 'カズダンス！ニーハイオーハイ！'],
+    reactions: ['サッカーかよ！', '世代バレるぞ！', 'カズダンス草'] },
+  { id: 'space', name: '宇宙MIX（惑星）', short: '宇宙MIX', cat: 'chaos', color: '#7c4dff',
+    phrases: ['水星！金星！地球！火星！', '木星！土星！', '天王星！海王星！', '冥王星！ブラックホール！'],
+    reactions: ['規模デカすぎ！', '理科の授業か！', '吸い込まれる！'] },
+  { id: 'jiro', name: '二郎MIX（ラーメンコール）', short: '二郎MIX', cat: 'chaos', color: '#ffff00',
+    phrases: ['ヤサイ！ニンニク！', 'アブラ！カラメ！', 'マシマシ！全マシ！', '天地返し！！'],
+    reactions: ['ニンニク臭い！', 'マシマシ草', '腹減ってきた！'] },
+  { id: 'spanish', name: 'スペイン語MIX（バモス）', short: 'スペイン語', cat: 'global', color: '#ff6e40',
+    phrases: ['バモス！ティグレ！', 'フェゴ！シベル！', 'フィブラ！ブゾ！', 'ビブラル！ヘルセイ！'],
+    reactions: ['情熱的すぎ！', 'バモス！', 'ラテン系かよ！'] },
+  { id: 'german', name: 'ドイツ語MIX（ゲーエン）', short: 'ドイツ語', cat: 'global', color: '#ffab40',
+    phrases: ['ゲーエン！ティーガー！', 'フォイヤー！クンスト！', 'フィーバー！タウハー！', 'シュヴィングング！ヒェミーファーザー！'],
+    reactions: ['発音むず！', '強そう！', '噛まずに言えた！'] },
+  { id: 'cancel', name: 'キャンセル家虎（フェイント）', short: 'キャンセル家虎', cat: 'chaos', color: '#ff1744',
+    phrases: ['あ〜〜〜……', '（溜め）……と見せかけて', 'イェッタイガー！！'],
+    reactions: ['フェイント草', '結局打つんかい！', '一番タチ悪い！'] }
+];
+
 const RANKS = [
   { score: 0, name: '一般ファン' },
   { score: 2500, name: '現場常連' },
@@ -1002,14 +1296,6 @@ const RANKS = [
   { score: 15000, name: '厄介認定' },
   { score: 28000, name: '出禁予備軍' },
   { score: 50000, name: '伝説の全通厄介神' }
-];
-
-const CALL_PHRASES = [
-  { text: 'イエッタイガー！！', color: '#ffea00' },
-  { text: 'タイガー！ファイヤー！', color: '#ff5252' },
-  { text: 'サイバー！ファイバー！', color: '#00e5ff' },
-  { text: 'ジャージャー！！', color: '#ff4081' },
-  { text: 'うぉぉぉおおお！！', color: '#ff9100' }
 ];
 
 const AUDIENCE_REACTIONS = {
@@ -1023,7 +1309,16 @@ const VENUE_BOUNDS = { minX: -9.8, maxX: 9.8, minZ: -5.2, maxZ: 10.2 };
 
 const state = {
   running: false,
-  mode: 'free', // 'free' | 'thrill' | 'ochisabi'
+  mode: 'free',
+  audioMode: 'builtin',
+  bpm: 160,
+  sectionManual: false,
+  tapTimes: [],
+
+  selectedMixId: 'ietiger',
+  randomMix: false,
+  activeMix: null, // { mix, index, timer }
+
   highQuality: !isTouchDevice,
   showJoystick: isTouchDevice,
 
@@ -1454,125 +1749,141 @@ function buildYakkaiCircle() {
     const a = (i / 4) * Math.PI * 2;
     m.position.set(Math.cos(a) * 1.85, 0, Math.sin(a) * 1.85);
     circleGroup.add(m);
-    circleMembers.push({ mesh: m, angle: a });
+    circleMembers.push({ mesh: m });
   }
   scene.add(circleGroup);
 }
 
 function buildBalrogPillar() {
-  balrogPillar = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.3, 1.8, 16, 14, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xff7700, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
-  );
-  balrogPillar.position.y = 8;
+  const geo = new THREE.CylinderGeometry(1.1, 1.8, 16, 16, 1, true);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xff7700,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  balrogPillar = new THREE.Mesh(geo, mat);
+  balrogPillar.position.set(0, 8, 0);
   scene.add(balrogPillar);
 }
 
-function spawnShockwave(colorHex, speed = 16) {
-  const mesh = new THREE.Mesh(
-    new THREE.RingGeometry(0.3, 0.58, 22),
-    new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
-  );
-  const fx = -Math.sin(state.yaw) * 1.2;
-  const fz = -Math.cos(state.yaw) * 1.2;
-  mesh.position.set(state.posX + fx, camera.position.y, state.posZ + fz);
-  mesh.rotation.y = state.yaw;
+let flashTimeout = null;
+function triggerFlash(bg, opacity = 0.7) {
+  const el = document.getElementById('flash-overlay');
+  if (!el) return;
+  el.style.background = bg;
+  el.style.opacity = String(opacity);
+  if (flashTimeout) clearTimeout(flashTimeout);
+  flashTimeout = setTimeout(() => { el.style.opacity = '0'; }, 90);
+}
+
+function showCallText(text, color = '#ffea00', extreme = false) {
+  const layer = document.getElementById('fx-layer');
+  if (!layer) return;
+  const el = document.createElement('div');
+  el.className = 'call-text' + (extreme ? ' extreme' : '');
+  el.textContent = text;
+  if (!extreme) el.style.color = color;
+  el.style.left = (35 + Math.random() * 30) + '%';
+  el.style.top = (28 + Math.random() * 24) + '%';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1150);
+}
+
+function spawnFloatingScore(text, color = '#00ffcc') {
+  const layer = document.getElementById('fx-layer');
+  if (!layer) return;
+  const el = document.createElement('div');
+  el.className = 'floating-score';
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = (40 + Math.random() * 20) + '%';
+  el.style.top = (42 + Math.random() * 14) + '%';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 880);
+}
+
+function spawnShockwave(colorHex, speed = 18) {
+  const geo = new THREE.RingGeometry(0.35, 0.55, 28);
+  const mat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0.9,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(state.posX, 0.15, state.posZ);
   scene.add(mesh);
   shockwaves.push({ mesh, age: 0, speed });
 }
 
-function spawnParticles(count, colorHex, spread = 8) {
-  const actualCount = state.highQuality ? count : Math.max(1, Math.ceil(count * 0.5));
-  const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+let sharedParticleGeo = null;
+function spawnParticles(count, colorHex, speed = 7) {
+  if (!sharedParticleGeo) sharedParticleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+  const actualCount = state.highQuality ? count : Math.max(2, Math.floor(count * 0.5));
   const mat = new THREE.MeshBasicMaterial({ color: colorHex });
   for (let i = 0; i < actualCount; i++) {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(state.posX, camera.position.y - 0.1, state.posZ);
-    scene.add(m);
+    if (particles.length > (state.highQuality ? 90 : 40)) break;
+    const mesh = new THREE.Mesh(sharedParticleGeo, mat);
+    mesh.position.set(state.posX, state.baseEyeY + state.liftHeight + state.jumpY - 0.2, state.posZ);
+    scene.add(mesh);
+    const a = Math.random() * Math.PI * 2;
+    const spd = speed * (0.4 + Math.random() * 0.8);
     particles.push({
-      mesh: m,
-      vx: (Math.random() - 0.5) * spread,
-      vy: Math.random() * spread * 0.8 + 1.5,
-      vz: (Math.random() - 0.5) * spread,
+      mesh,
+      vx: Math.cos(a) * spd,
+      vy: 3.0 + Math.random() * speed * 0.75,
+      vz: Math.sin(a) * spd,
       age: 0
     });
   }
 }
 
-/**
- * ============================================================================
- * スコア・最前エリア・落ちサビ破壊・観客リアクション・10種アクション
- * ============================================================================
- */
-function addScore(basePoints, label, hateAdd = 6) {
-  if (!state.running) return;
+function addScore(basePts, label = '', hateAdd = 5) {
   state.combo++;
   state.comboTimer = 3.2;
 
-  let mult = 1.0;
-  let tags = [];
+  const secMultMap = { a: 1.0, b: 1.0, sabi: 1.5, ochisabi: 3.0, lassabi: 2.0 };
+  let mult = secMultMap[state.section] || 1.0;
+  if (state.posZ <= -2.5) mult *= 1.25;
+  if (state.isLifted) mult *= 2.0;
+  const comboMult = 1 + Math.min(state.combo, 50) * 0.05;
 
-  if (state.posZ <= -2.5) { mult *= 1.25; tags.push('最前x1.25'); }
-
-  if (state.section === 'sabi') mult *= 1.5;
-  else if (state.section === 'lassabi') mult *= 2.0;
-  else if (state.section === 'ochisabi') {
-    mult *= 3.0;
-    state.ochisabiBreaks++;
-    tags.push('落ちサビ破壊x3!!');
-    showCallText('💥 落ちサビ破壊ボーナス x3.0!! 💥', '#ffea00', true);
-    reactNearbyAudience('noise', 4, 8.0);
-  }
-
-  if (state.isLifted) { mult *= 2.0; tags.push('リフトx2'); }
-  if (!state.isGrounded && state.jumpY > 0.6) { mult *= 1.5; tags.push('空中x1.5'); }
-
-  const comboBonus = 1 + Math.min(state.combo, 60) * 0.03;
-  const gained = Math.round(basePoints * mult * comboBonus);
+  const gained = Math.round(basePts * mult * comboMult);
   state.score += gained;
 
-  if (state.mode === 'thrill') {
-    state.hate = Math.min(100, state.hate + hateAdd * (state.isLifted ? 1.8 : 1.0));
+  if (state.section === 'ochisabi') {
+    state.ochisabiBreaks++;
   }
 
-  let newRankIdx = 0;
+  if (state.mode === 'thrill') {
+    state.hate = Math.min(100, state.hate + hateAdd * (state.isLifted ? 1.4 : 1.0));
+  }
+
+  let newRankIdx = state.currentRankIdx;
   for (let i = RANKS.length - 1; i >= 0; i--) {
-    if (state.score >= RANKS[i].score) { newRankIdx = i; break; }
+    if (state.score >= RANKS[i].score) {
+      newRankIdx = i;
+      break;
+    }
   }
   if (newRankIdx > state.currentRankIdx) {
     state.currentRankIdx = newRankIdx;
-    showCallText(`👑 ランク昇格：${RANKS[newRankIdx].name}！`, '#00ffcc', false);
+    showCallText(`👑 ランク昇格：${RANKS[newRankIdx].name}！`, '#ffea00', true);
   }
 
-  const el = document.createElement('div');
-  el.className = 'floating-score';
-  el.textContent = `+${gained} ${label || ''} ${tags.join(' ')}`;
-  el.style.left = (32 + Math.random() * 36) + '%';
-  el.style.top = (38 + Math.random() * 16) + '%';
-  document.getElementById('fx-layer').appendChild(el);
-  setTimeout(() => el.remove(), 850);
+  const tag = label ? `${label} ` : '';
+  const color = state.section === 'ochisabi' ? '#ffea00' : '#00ffcc';
+  spawnFloatingScore(`${tag}+${gained.toLocaleString()}`, color);
 }
 
-function showCallText(text, color, isExtreme = false) {
-  const el = document.createElement('div');
-  el.className = 'call-text' + (isExtreme ? ' extreme' : '');
-  el.textContent = text;
-  el.style.color = color;
-  el.style.left = isExtreme ? '50%' : (24 + Math.random() * 52) + '%';
-  el.style.top = isExtreme ? '30%' : (22 + Math.random() * 30) + '%';
-  document.getElementById('fx-layer').appendChild(el);
-  setTimeout(() => el.remove(), 1100);
-}
-
-function triggerFlash(bgCss, opacity = 0.7) {
-  const ov = document.getElementById('flash-overlay');
-  ov.style.background = bgCss;
-  ov.style.opacity = String(opacity);
-  setTimeout(() => { ov.style.opacity = '0'; }, 115);
-}
-
-function reactNearbyAudience(type, maxSpeeches = 2, radius = 6.5) {
-  const phrases = AUDIENCE_REACTIONS[type] || AUDIENCE_REACTIONS.light;
+function reactNearbyAudience(type, maxSpeeches = 2, radius = 6.5, customPhrases = null) {
+  const phrases = customPhrases || AUDIENCE_REACTIONS[type] || AUDIENCE_REACTIONS.light;
   const col = type === 'mosh' ? '#ff5252' : (type === 'noise' ? '#ffea00' : '#00e5ff');
   let count = 0;
   for (let i = 0; i < audienceData.length; i++) {
@@ -1589,7 +1900,125 @@ function reactNearbyAudience(type, maxSpeeches = 2, radius = 6.5) {
   }
 }
 
-// --- 10種類の厄介アクション ---
+// --- 18種MIX連続展開ロジック ---
+function getSelectedMix() {
+  return MIX_LIST.find(m => m.id === state.selectedMixId) || MIX_LIST[0];
+}
+
+function fireMixPhrase(mix, idx) {
+  const phrase = mix.phrases[idx];
+  const isLast = idx === mix.phrases.length - 1;
+  const isOchi = state.section === 'ochisabi';
+  sound.playCall(isOchi || isLast, 1.0 + idx * 0.06);
+  showCallText(phrase, mix.color, isLast || isOchi);
+  spawnShockwave(new THREE.Color(mix.color).getHex(), isLast ? 24 : 17);
+  if (isLast) spawnParticles(12, new THREE.Color(mix.color).getHex(), 8);
+  addScore(isLast ? 320 : 140, isLast ? `${mix.short}完走!` : `${mix.short}!`, isLast ? 10 : 5);
+  if (idx === 0 || isLast) {
+    reactNearbyAudience('noise', isLast ? 3 : 2, 7.5, mix.reactions);
+  }
+}
+
+function actCall() {
+  if (!state.running) return;
+  // 既にMIX展開中なら、連打で次のフレーズへ即加速＆コンボ加算！
+  if (state.activeMix) {
+    state.activeMix.index++;
+    if (state.activeMix.index < state.activeMix.mix.phrases.length) {
+      fireMixPhrase(state.activeMix.mix, state.activeMix.index);
+      state.activeMix.timer = (60 / state.bpm) * 1.15;
+    } else {
+      state.activeMix = null;
+    }
+    return;
+  }
+
+  let mix = getSelectedMix();
+  if (state.randomMix) {
+    mix = MIX_LIST[Math.floor(Math.random() * MIX_LIST.length)];
+    state.selectedMixId = mix.id;
+    updateMixBadge();
+  }
+  state.activeMix = { mix, index: 0, timer: (60 / state.bpm) * 1.15 };
+  fireMixPhrase(mix, 0);
+}
+
+function updateActiveMix(dt) {
+  if (!state.activeMix) return;
+  state.activeMix.timer -= dt;
+  if (state.activeMix.timer <= 0) {
+    state.activeMix.index++;
+    if (state.activeMix.index < state.activeMix.mix.phrases.length) {
+      fireMixPhrase(state.activeMix.mix, state.activeMix.index);
+      state.activeMix.timer = (60 / state.bpm) * 1.15;
+    } else {
+      state.activeMix = null;
+    }
+  }
+}
+
+function updateMixBadge() {
+  const mix = getSelectedMix();
+  const badge = document.getElementById('current-mix-badge');
+  if (badge) badge.textContent = state.randomMix ? `🎲${mix.short}` : mix.short;
+}
+
+function cycleMix(dir) {
+  const idx = MIX_LIST.findIndex(m => m.id === state.selectedMixId);
+  const next = (idx + dir + MIX_LIST.length) % MIX_LIST.length;
+  state.selectedMixId = MIX_LIST[next].id;
+  state.randomMix = false;
+  updateMixBadge();
+  showCallText(`📜 MIX切替：${MIX_LIST[next].name}`, MIX_LIST[next].color, false);
+}
+
+// --- BPM TAP TEMPO & セクション手動切替 ---
+function setBPM(newBpm) {
+  state.bpm = Math.max(60, Math.min(240, Math.round(newBpm)));
+  sound.setBPM(state.bpm);
+  document.getElementById('sync-bpm-display').textContent = `${state.bpm} BPM`;
+}
+
+function handleTapTempo() {
+  const now = performance.now();
+  if (state.tapTimes.length > 0 && now - state.tapTimes[state.tapTimes.length - 1] > 2000) {
+    state.tapTimes = [];
+  }
+  state.tapTimes.push(now);
+  if (state.tapTimes.length > 5) state.tapTimes.shift();
+  if (state.tapTimes.length >= 2) {
+    let sum = 0;
+    for (let i = 1; i < state.tapTimes.length; i++) sum += state.tapTimes[i] - state.tapTimes[i - 1];
+    const avgMs = sum / (state.tapTimes.length - 1);
+    setBPM(60000 / avgMs);
+  }
+}
+
+function setManualSection(sec) {
+  state.sectionManual = (sec !== 'auto');
+  if (sec !== 'auto') {
+    state.section = sec;
+    state.sectionTimer = 0;
+  }
+  const map = { auto: 'btn-sec-auto', a: 'btn-sec-a', sabi: 'btn-sec-sabi', ochisabi: 'btn-sec-ochi', lassabi: 'btn-sec-las' };
+  Object.values(map).forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById(map[sec]).classList.add('active');
+}
+
+function updateAudioModeUI() {
+  const labels = {
+    builtin: '🎵 内蔵BGM',
+    external_se: '🎧 外部+SE',
+    external_silent: '🔇 完全無音'
+  };
+  const hudBtn = document.getElementById('btn-audio-mode');
+  if (hudBtn) hudBtn.textContent = labels[state.audioMode];
+  document.querySelectorAll('#title-audio-bar .audio-opt').forEach(b => {
+    b.classList.toggle('active', b.dataset.amode === state.audioMode);
+  });
+}
+
+// --- 10種類の厄介アクション（actCall以外） ---
 function actUO() {
   if (!state.running) return;
   state.uoSpinTimer = 0.55;
@@ -1619,17 +2048,6 @@ function actMasai() {
   state.isGrounded = false;
   sound.playMasai(isRhythm);
   addScore(isRhythm ? 260 : 150, isRhythm ? '連続マサイ!' : 'マサイ!', 7);
-}
-
-function actCall() {
-  if (!state.running) return;
-  const isOchi = state.section === 'ochisabi';
-  sound.playCall(isOchi);
-  const p = CALL_PHRASES[Math.floor(Math.random() * CALL_PHRASES.length)];
-  showCallText(p.text, p.color, isOchi);
-  spawnShockwave(new THREE.Color(p.color).getHex(), 18);
-  addScore(isOchi ? 450 : 210, 'CALL!', 10);
-  reactNearbyAudience('noise', 2, 7.0);
 }
 
 function actLift() {
@@ -1734,29 +2152,32 @@ function actCircle() {
  * ============================================================================
  */
 function updateSongSection(dt) {
-  state.sectionTimer += dt;
   const ochiAlert = document.getElementById('ochisabi-alert');
   const frameEl = document.getElementById('screen-frame');
 
-  if (state.sectionTimer >= state.sectionDuration) {
-    state.sectionTimer = 0;
-    if (state.mode === 'ochisabi') {
-      state.section = (state.section === 'ochisabi') ? 'sabi' : 'ochisabi';
-      state.sectionDuration = (state.section === 'ochisabi') ? 6.5 : 4.5;
-    } else {
-      const order = ['a', 'b', 'sabi', 'ochisabi', 'lassabi'];
-      const durs = { a: 8, b: 8, sabi: 10, ochisabi: 7.5, lassabi: 10 };
-      const next = order[(order.indexOf(state.section) + 1) % order.length];
-      state.section = next;
-      state.sectionDuration = durs[next];
+  if (!state.sectionManual) {
+    state.sectionTimer += dt;
+    if (state.sectionTimer >= state.sectionDuration) {
+      state.sectionTimer = 0;
+      if (state.mode === 'ochisabi') {
+        state.section = (state.section === 'ochisabi') ? 'sabi' : 'ochisabi';
+        state.sectionDuration = (state.section === 'ochisabi') ? 6.5 : 4.5;
+      } else {
+        const order = ['a', 'b', 'sabi', 'ochisabi', 'lassabi'];
+        const durs = { a: 8, b: 8, sabi: 10, ochisabi: 7.5, lassabi: 10 };
+        const next = order[(order.indexOf(state.section) + 1) % order.length];
+        state.section = next;
+        state.sectionDuration = durs[next];
+      }
     }
+  } else {
+    state.sectionTimer = state.sectionDuration;
   }
 
   const remain = state.sectionDuration - state.sectionTimer;
-  const isPreOchi = (state.section === 'sabi' && remain <= 3.0);
-
+  const isPreOchi = (!state.sectionManual && state.section === 'sabi' && remain <= 3.0);
   if (state.section === 'ochisabi') {
-    ochiAlert.textContent = '✨ 落ちサビ突入！静寂を破壊しろ！(スコア3倍) ✨';
+    ochiAlert.textContent = '✨ 落ちサビ突入！今すぐMIX＆バルログで破壊せよ (x3.0)！';
     ochiAlert.style.display = 'block';
     if (!frameEl.classList.contains('danger')) frameEl.className = 'ochisabi';
   } else if (isPreOchi) {
@@ -1915,9 +2336,10 @@ function drawMinimap() {
  * ============================================================================
  */
 function startGame(mode) {
-  sound.unlock();
+  sound.setMode(state.audioMode);
   state.mode = mode;
   state.running = true;
+  state.activeMix = null;
   state.score = 0; state.combo = 0; state.comboTimer = 0;
   state.timeLeft = mode === 'ochisabi' ? 60.0 : 90.0;
   state.hate = 0; state.warnings = 0; state.warningCooldown = 0;
@@ -1951,8 +2373,10 @@ function startGame(mode) {
   document.getElementById('staff-alert').style.display = 'none';
   document.getElementById('screen-frame').className = '';
   updateWarningUI();
+  updateMixBadge();
+  updateAudioModeUI();
 
-  sound.startBGM();
+  if (state.audioMode === 'builtin') sound.startBGM();
 }
 
 function endGame(ejected = false) {
@@ -1965,6 +2389,8 @@ function endGame(ejected = false) {
   document.getElementById('hud').style.display = 'none';
   document.getElementById('action-bar').style.display = 'none';
   document.getElementById('joystick-zone').style.display = 'none';
+  document.getElementById('mix-drawer').style.display = 'none';
+  document.getElementById('sync-panel').style.display = 'none';
   document.getElementById('screen-frame').className = '';
   document.getElementById('result-screen').style.display = 'flex';
 
@@ -1985,11 +2411,86 @@ function endGame(ejected = false) {
 }
 
 function setupControls() {
-  // iOS Safari / Android Chrome 向けオーディオ自動アンロック
-  const unlockOnce = () => { sound.unlock(); };
+  // iOS Safari / Android Chrome 向けオーディオ自動アンロック（完全無音時は起動しない）
+  const unlockOnce = () => { if (state.audioMode !== 'external_silent') sound.unlock(); };
   window.addEventListener('pointerdown', unlockOnce, { passive: true });
   window.addEventListener('touchstart', unlockOnce, { passive: true });
   window.addEventListener('keydown', unlockOnce, { passive: true });
+
+  // タイトル画面サウンドモード選択
+  document.querySelectorAll('#title-audio-bar .audio-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.audioMode = btn.dataset.amode;
+      sound.setMode(state.audioMode);
+      updateAudioModeUI();
+    });
+  });
+
+  // HUDサウンドモード3段階切替
+  document.getElementById('btn-audio-mode').addEventListener('click', () => {
+    const order = ['builtin', 'external_se', 'external_silent'];
+    state.audioMode = order[(order.indexOf(state.audioMode) + 1) % order.length];
+    sound.setMode(state.audioMode);
+    updateAudioModeUI();
+  });
+
+  // 外部音楽シンクロパネル開閉＆操作
+  const syncPanel = document.getElementById('sync-panel');
+  document.getElementById('btn-sync-toggle').addEventListener('click', () => {
+    syncPanel.style.display = (syncPanel.style.display === 'flex') ? 'none' : 'flex';
+  });
+  document.getElementById('btn-tap-tempo').addEventListener('click', handleTapTempo);
+  document.getElementById('btn-bpm-down').addEventListener('click', () => setBPM(state.bpm - 5));
+  document.getElementById('btn-bpm-up').addEventListener('click', () => setBPM(state.bpm + 5));
+  document.getElementById('btn-sec-auto').addEventListener('click', () => setManualSection('auto'));
+  document.getElementById('btn-sec-a').addEventListener('click', () => setManualSection('a'));
+  document.getElementById('btn-sec-sabi').addEventListener('click', () => setManualSection('sabi'));
+  document.getElementById('btn-sec-ochi').addEventListener('click', () => setManualSection('ochisabi'));
+  document.getElementById('btn-sec-las').addEventListener('click', () => setManualSection('lassabi'));
+
+  // MIX選択ドロワー構築
+  let activeMixCat = 'all';
+  const mixDrawer = document.getElementById('mix-drawer');
+  const mixGrid = document.getElementById('mix-grid');
+  function renderMixGrid() {
+    mixGrid.innerHTML = '';
+    MIX_LIST.filter(m => activeMixCat === 'all' || m.cat === activeMixCat).forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'mix-card' + (!state.randomMix && state.selectedMixId === m.id ? ' selected' : '');
+      card.innerHTML = `<div class="mix-card-title" style="color:${m.color}">${m.name}</div><div class="mix-card-sample">${m.phrases.join(' ')}</div>`;
+      card.addEventListener('click', () => {
+        state.selectedMixId = m.id;
+        state.randomMix = false;
+        document.getElementById('btn-mix-random').textContent = '🎲 ランダム: OFF';
+        document.getElementById('btn-mix-random').classList.remove('active');
+        updateMixBadge();
+        mixDrawer.style.display = 'none';
+      });
+      mixGrid.appendChild(card);
+    });
+  }
+  document.querySelectorAll('#mix-tabs .mix-tab[data-cat]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      activeMixCat = tab.dataset.cat;
+      document.querySelectorAll('#mix-tabs .mix-tab[data-cat]').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderMixGrid();
+    });
+  });
+  document.getElementById('btn-mix-random').addEventListener('click', (e) => {
+    state.randomMix = !state.randomMix;
+    e.currentTarget.textContent = `🎲 ランダム: ${state.randomMix ? 'ON' : 'OFF'}`;
+    e.currentTarget.classList.toggle('active', state.randomMix);
+    updateMixBadge();
+    renderMixGrid();
+  });
+  document.getElementById('btn-mix-open').addEventListener('click', () => {
+    renderMixGrid();
+    mixDrawer.style.display = 'flex';
+  });
+  document.getElementById('btn-mix-close').addEventListener('click', () => {
+    mixDrawer.style.display = 'none';
+  });
 
   document.getElementById('start-free').addEventListener('click', () => startGame('free'));
   document.getElementById('start-thrill').addEventListener('click', () => startGame('thrill'));
@@ -2001,9 +2502,6 @@ function setupControls() {
   });
   document.getElementById('btn-finish').addEventListener('click', () => endGame(false));
 
-  document.getElementById('btn-mute').addEventListener('click', (e) => {
-    e.currentTarget.textContent = sound.toggleMute() ? '🔇 OFF' : '🔊 ON';
-  });
   document.getElementById('btn-gfx').addEventListener('click', () => {
     state.highQuality = !state.highQuality;
     applyGraphicsQuality();
@@ -2136,6 +2634,18 @@ function setupControls() {
     else if (c === 'Digit7' && !e.repeat) actUchiwa();
     else if (c === 'Digit8' && !e.repeat) actMosh();
     else if (c === 'Digit9' && !e.repeat) actCircle();
+    else if (c === 'KeyM' && !e.repeat) {
+      if (mixDrawer.style.display === 'flex') mixDrawer.style.display = 'none';
+      else { renderMixGrid(); mixDrawer.style.display = 'flex'; }
+    }
+    else if (c === 'KeyZ' && !e.repeat) cycleMix(-1);
+    else if (c === 'KeyX' && !e.repeat) cycleMix(1);
+    else if (c === 'KeyT' && !e.repeat) handleTapTempo();
+    else if (c === 'KeyB' && !e.repeat) setManualSection('ochisabi');
+    else if (c === 'F1') { e.preventDefault(); setManualSection('a'); }
+    else if (c === 'F2') { e.preventDefault(); setManualSection('sabi'); }
+    else if (c === 'F3') { e.preventDefault(); setManualSection('ochisabi'); }
+    else if (c === 'F4') { e.preventDefault(); setManualSection('lassabi'); }
   });
   window.addEventListener('keyup', (e) => {
     state.keys[e.code] = false;
@@ -2184,7 +2694,7 @@ function animate() {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   const t = now * 0.001;
-  const beat = Math.pow(1 - ((t * (160 / 60)) % 1), 3);
+  const beat = Math.pow(1 - ((t * (state.bpm / 60)) % 1), 3);
 
   updateScreen(t, beat);
 
@@ -2194,25 +2704,26 @@ function animate() {
   stageLights.forEach(l => { l.intensity = isOchi ? 0.1 : (state.section === 'lassabi' ? 2.4 : 1.5); });
   laserBeams.forEach(b => {
     b.mesh.visible = !isOchi && state.highQuality;
-    b.mesh.rotation.z = Math.sin(t * 2.0 + b.phase) * 0.55;
-    b.mesh.rotation.x = Math.cos(t * 1.4 + b.phase) * 0.25 + 0.25;
+    b.mesh.rotation.z = Math.sin(t * (state.bpm / 80) + b.phase) * 0.55;
+    b.mesh.rotation.x = Math.cos(t * (state.bpm / 110) + b.phase) * 0.25 + 0.25;
   });
 
   idols.forEach(idol => {
     if (isOchi && !idol.isCenter) {
       idol.group.position.y = 1.5;
     } else {
-      const spd = isOchi ? 2.2 : (160 / 60) * Math.PI;
+      const spd = isOchi ? 2.2 : (state.bpm / 60) * Math.PI;
       idol.group.position.y = 1.5 + Math.abs(Math.sin(t * spd + idol.phase)) * (isOchi ? 0.08 : 0.36);
-      idol.group.position.x = idol.baseX + Math.sin(t * (isOchi ? 0.8 : 2.3) + idol.phase) * (isOchi ? 0.2 : 0.6);
-      idol.lArm.rotation.z = 0.7 + Math.sin(t * (isOchi ? 3 : 9.5) + idol.phase) * 0.45;
-      idol.rArm.rotation.z = -0.7 - Math.sin(t * (isOchi ? 3 : 9.5) + idol.phase) * 0.45;
+      idol.group.position.x = idol.baseX + Math.sin(t * (isOchi ? 0.8 : (state.bpm / 70)) + idol.phase) * (isOchi ? 0.2 : 0.6);
+      idol.lArm.rotation.z = 0.7 + Math.sin(t * (isOchi ? 3 : (state.bpm / 17)) + idol.phase) * 0.45;
+      idol.rArm.rotation.z = -0.7 - Math.sin(t * (isOchi ? 3 : (state.bpm / 17)) + idol.phase) * 0.45;
     }
   });
 
   // ゲームプレイ中ロジック
   if (state.running) {
     updateSongSection(dt);
+    updateActiveMix(dt);
     updateStaffs(dt, t);
 
     // Q/E キーによる視点回転（PC向け補助）
@@ -2361,7 +2872,7 @@ function animate() {
     audHeadMesh.setMatrixAt(i, dummyObj.matrix);
 
     // Stick
-    const wave = Math.sin(t * (160 / 60) * Math.PI * 2 + a.phase);
+    const wave = Math.sin(t * (state.bpm / 60) * Math.PI * 2 + a.phase);
     dummyObj.position.set(a.x + 0.3, a.y + 1.45 + wave * (isOchi ? 0.05 : 0.16), a.z - 0.18);
     dummyObj.rotation.set(wave * (isOchi ? 0.15 : 0.45) + a.rotX, 0, a.rotZ);
     dummyObj.updateMatrix();
@@ -2440,7 +2951,7 @@ function animate() {
     playerLight.color.setHex(0xff6600); playerLight.intensity = 6.5;
   } else {
     normalStick.visible = true;
-    normalStick.rotation.x = Math.sin(t * (160 / 60) * Math.PI * 2) * 0.32;
+    normalStick.rotation.x = Math.sin(t * (state.bpm / 60) * Math.PI * 2) * 0.32;
     playerLight.intensity = 0.25;
   }
 
