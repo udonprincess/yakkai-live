@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>合法厄介ライブ3D DX - PC & MOBILE EDITION</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&family=Orbitron:wght@700;900&display=swap');
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    background-color: #04040e;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    color: #fff;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    z-index: 1;
+    touch-action: none;
+  }
+
+  canvas#game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* フラッシュ（光害・バルログ・UO）オーバーレイ */
+  #flash-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.08s ease-out;
+  }
+
+  /* 危険・落ちサビ枠エフェクト */
+  #screen-frame {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    border: 0px solid transparent;
+    transition: all 0.2s ease;
+  }
+  #screen-frame.ochisabi {
+    border: 6px solid rgba(120, 200, 255, 0.75);
+    box-shadow: inset 0 0 60px rgba(0, 180, 255, 0.35);
+  }
+  #screen-frame.danger {
+    border: 9px solid rgba(255, 20, 60, 0.95);
+    box-shadow: inset 0 0 90px rgba(255, 0, 40, 0.75);
+    animation: pulseDanger 0.38s infinite alternate;
+  }
+  @keyframes pulseDanger {
+    from { box-shadow: inset 0 0 40px rgba(255, 0, 40, 0.45); }
+    to { box-shadow: inset 0 0 110px rgba(255, 0, 40, 0.9); }
+  }
+
+  /* コール・ボーナス演出テキスト層 */
+  #fx-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 7;
+    overflow: hidden;
+  }
+
+  .call-text {
+    position: absolute;
+    font-weight: 900;
+    font-size: clamp(1.35rem, 4.5vw, 3.3rem);
+    white-space: nowrap;
+    text-shadow: 0 0 16px currentColor, 0 0 32px currentColor, 3px 3px 0 #000;
+    transform: translate(-50%, -50%) scale(0.5);
+    animation: callPop 1.1s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards;
+  }
+  .call-text.extreme {
+    font-size: clamp(1.7rem, 5.4vw, 4.0rem);
+    color: #ffea00;
+    text-shadow: 0 0 25px #ff0055, 0 0 50px #ffea00, 4px 4px 0 #000;
+  }
+  @keyframes callPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-5deg); }
+    18% { opacity: 1; transform: translate(-50%, -50%) scale(1.16) rotate(2deg); }
+    82% { opacity: 1; transform: translate(-50%, -65%) scale(1.0) rotate(-1deg); }
+    100% { opacity: 0; transform: translate(-50%, -95%) scale(1.22) rotate(0deg); }
+  }
+
+  .floating-score {
+    position: absolute;
+    font-family: 'Orbitron', 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 900;
+    font-size: clamp(0.8rem, 2.5vw, 1.25rem);
+    color: #00ffcc;
+    text-shadow: 0 0 10px #00ffcc, 2px 2px 0 #000;
+    pointer-events: none;
+    white-space: nowrap;
+    animation: floatUp 0.85s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+    100% { opacity: 0; transform: translate(-50%, -60px) scale(1.12); }
+  }
+
+  /* 上部HUD */
+  #hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    padding: calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 4px calc(8px + env(safe-area-inset-left));
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    pointer-events: none;
+  }
+
+  .hud-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .hud-stats-group {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    align-items: stretch;
+    max-width: calc(100% - 115px);
+  }
+
+  .hud-card {
+    background: rgba(10, 12, 30, 0.78);
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    border-radius: 10px;
+    padding: 3px 8px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 0 8px rgba(0, 240, 255, 0.1);
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .hud-label {
+    font-size: 0.58rem;
+    color: #8ce8ff;
+    letter-spacing: 0.03em;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .hud-value {
+    font-family: 'Orbitron', 'M PLUS Rounded 1c', sans-serif;
+    font-size: clamp(0.85rem, 2.3vw, 1.2rem);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .rank-val { color: #ff80ab; text-shadow: 0 0 10px #ff007f; font-size: clamp(0.72rem, 2vw, 0.98rem); }
+  .combo-val { color: #ffeb3b; text-shadow: 0 0 10px #ff9800; }
+  .time-val { color: #69f0ae; text-shadow: 0 0 10px #00e676; }
+
+  .section-bar-wrap { min-width: 120px; }
+  .bar-bg {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #00e5ff, #ff00aa);
+    transition: width 0.1s linear;
+  }
+  .bar-fill.ochisabi { background: linear-gradient(90deg, #40c4ff, #ffffff); }
+  .bar-fill.hate { background: linear-gradient(90deg, #ffea00, #ff1744); }
+
+  .yellow-cards { display: flex; gap: 3px; margin-top: 2px; }
+  .y-card {
+    width: 12px; height: 16px; border-radius: 2px;
+    background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+  .y-card.active { background: #ffea00; border-color: #fff; box-shadow: 0 0 8px #ffea00; }
+  .y-card.red { background: #ff1744; border-color: #fff; box-shadow: 0 0 10px #ff1744; }
+
+  /* 右上エリア（ミニマップ＋設定ボタン） */
+  .hud-right-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    pointer-events: auto;
+  }
+
+  .hud-controls {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .mini-btn {
+    background: rgba(16, 20, 44, 0.85);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 8px;
+    padding: 4px 7px;
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mini-btn:hover { background: rgba(0, 240, 255, 0.25); border-color: #00f0ff; }
+  .mini-btn.end-btn { border-color: #ff4081; color: #ff80ab; }
+
+  #minimap-wrap {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid rgba(0, 240, 255, 0.65);
+    background: rgba(6, 10, 26, 0.82);
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.3);
+  }
+  #minimap {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* アラートバナー群 */
+  .banner-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .alert-pill {
+    border-radius: 999px;
+    padding: 3px 13px;
+    font-weight: 900;
+    font-size: clamp(0.68rem, 2.1vw, 0.9rem);
+    color: #fff;
+    text-shadow: 0 2px 4px #000;
+    display: none;
+    text-align: center;
+  }
+  #ochisabi-alert {
+    background: linear-gradient(90deg, #0088ff, #00e5ff);
+    border: 1.5px solid #fff;
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.8);
+    animation: pulsePill 0.6s infinite alternate;
+  }
+  #staff-alert {
+    background: rgba(220, 0, 40, 0.92);
+    border: 1.5px solid #ffeb3b;
+    box-shadow: 0 0 20px rgba(255, 0, 50, 0.8);
+  }
+  #active-buffs {
+    background: rgba(20, 10, 42, 0.82);
+    border: 1px solid #ff00cc;
+    font-size: 0.7rem;
+    color: #ffeb3b;
+  }
+  @keyframes pulsePill {
+    from { transform: scale(0.98); }
+    to { transform: scale(1.04); }
+  }
+
+  /* アナログ仮想ジョイスティック */
+  #joystick-zone {
+    position: fixed;
+    left: calc(14px + env(safe-area-inset-left));
+    bottom: calc(136px + env(safe-area-inset-bottom));
+    width: 112px;
+    height: 112px;
+    z-index: 12;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+  #joystick-base {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 240, 255, 0.14), rgba(10, 14, 36, 0.55));
+    border: 2px solid rgba(0, 240, 255, 0.55);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #joystick-knob {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #80f8ff, #00b0ff 70%, #0055aa);
+    border: 2px solid #fff;
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.85);
+    transform: translate(0px, 0px);
+    pointer-events: none;
+  }
+
+  /* 下部2段アクションパネル（全10種） */
+  #action-bar {
+    position: fixed;
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 11;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: min(98vw, 820px);
+    pointer-events: none;
+  }
+
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    width: 100%;
+    pointer-events: auto;
+  }
+
+  .act-btn {
+    position: relative;
+    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    border-radius: 12px;
+    padding: 5px 2px;
+    color: #fff;
+    font-family: inherit;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+    transition: transform 0.06s, filter 0.12s;
+    overflow: hidden;
+    min-height: 52px;
+    touch-action: none;
+  }
+  .act-btn:active, .act-btn.pressed {
+    transform: translateY(2px) scale(0.96);
+    filter: brightness(1.3);
+  }
+  .act-btn.active-toggle {
+    border-color: #fff;
+    box-shadow: 0 0 16px #ff00cc, inset 0 0 10px rgba(255, 255, 255, 0.5);
+    filter: brightness(1.2);
+  }
+  .act-btn.on-cd {
+    filter: grayscale(0.75) brightness(0.6);
+    cursor: not-allowed;
+  }
+  .act-btn .cd-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.68);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.9rem;
+    color: #ffeb3b;
+  }
+  .act-btn.on-cd .cd-overlay { display: flex; }
+
+  .act-btn .emoji { font-size: clamp(0.95rem, 2.7vw, 1.3rem); line-height: 1; }
+  .act-btn .label { font-size: clamp(0.56rem, 1.7vw, 0.76rem); line-height: 1.1; white-space: nowrap; }
+  .act-btn .key-hint {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.52rem;
+    opacity: 0.85;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+
+  .b-uo { background: linear-gradient(135deg, #ff6a00, #ff2a00); border-color: #ffcc00; }
+  .b-kougai { background: linear-gradient(135deg, #00e5ff, #d500f9); border-color: #fff; }
+  .b-masai { background: linear-gradient(135deg, #00e676, #00b0ff); border-color: #b9f6ca; }
+  .b-call { background: linear-gradient(135deg, #ff1744, #ff9100); border-color: #ffea00; }
+  .b-lift { background: linear-gradient(135deg, #651fff, #d500f9); border-color: #ea80fc; }
+  .b-balrog { background: linear-gradient(135deg, #ff3d00, #ffea00); color: #1a0500; border-color: #fff; }
+  .b-otagei { background: linear-gradient(135deg, #ff00aa, #00e5ff); border-color: #ff80ab; }
+  .b-uchiwa { background: linear-gradient(135deg, #ffab00, #ff4081); border-color: #ffe57f; }
+  .b-mosh { background: linear-gradient(135deg, #d50000, #ff6d00); border-color: #ff9e80; }
+  .b-circle { background: linear-gradient(135deg, #00c853, #aa00ff); border-color: #69f0ae; }
+
+  .controls-hint {
+    font-size: 0.64rem;
+    color: rgba(255, 255, 255, 0.78);
+    background: rgba(0, 0, 0, 0.6);
+    padding: 2px 10px;
+    border-radius: 999px;
+    text-align: center;
+  }
+
+  /* スマホ縦画面 (Portrait) 最適化 */
+  @media (max-width: 768px) and (orientation: portrait) {
+    .controls-hint, .act-btn .key-hint { display: none; }
+    .act-btn { min-height: 48px; border-radius: 10px; }
+    #joystick-zone {
+      width: 104px; height: 104px;
+      bottom: calc(116px + env(safe-area-inset-bottom));
+    }
+    #minimap-wrap { width: 72px; height: 72px; }
+  }
+
+  /* スマホ横画面 (Landscape) コンソール風デュアルサム配置 */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .controls-hint, .act-btn .key-hint { display: none; }
+    #joystick-zone {
+      width: 102px; height: 102px;
+      left: calc(16px + env(safe-area-inset-left));
+      bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+    #action-bar {
+      left: auto;
+      right: calc(12px + env(safe-area-inset-right));
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      transform: none;
+      width: min(58vw, 420px);
+    }
+    .act-btn { min-height: 42px; padding: 3px 2px; }
+    .act-btn .emoji { font-size: 0.95rem; }
+    .act-btn .label { font-size: 0.56rem; }
+    #minimap-wrap { width: 66px; height: 66px; }
+  }
+
+  /* モーダル（タイトル・リザルト） */
+  .modal-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: radial-gradient(circle at center, rgba(25, 10, 55, 0.84), rgba(4, 4, 14, 0.95));
+    backdrop-filter: blur(8px);
+  }
+
+  .modal-card {
+    width: min(96vw, 660px);
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, rgba(16, 20, 46, 0.96), rgba(8, 8, 22, 0.98));
+    border: 2px solid #00f0ff;
+    border-radius: 20px;
+    padding: 18px 16px;
+    text-align: center;
+    box-shadow: 0 0 45px rgba(0, 240, 255, 0.35), inset 0 0 30px rgba(255, 0, 200, 0.14);
+    touch-action: pan-y;
+  }
+
+  .game-title {
+    margin: 0;
+    font-size: clamp(1.45rem, 5vw, 2.45rem);
+    font-weight: 900;
+    line-height: 1.15;
+    background: linear-gradient(90deg, #ffea00, #ff6a00, #ff00aa, #00f0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .game-subtitle {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.76rem;
+    color: #00f0ff;
+    letter-spacing: 0.14em;
+    margin: 4px 0 10px;
+  }
+
+  .desc-box {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    line-height: 1.48;
+    color: #e0f7fa;
+    margin-bottom: 12px;
+    text-align: left;
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 600px) {
+    .mode-grid { grid-template-columns: 1fr; }
+  }
+
+  .mode-btn {
+    border: 2px solid transparent;
+    border-radius: 14px;
+    padding: 11px 10px;
+    color: #fff;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .mode-btn:hover { transform: translateY(-2px); }
+  .mode-btn.free { background: linear-gradient(135deg, rgba(0, 200, 150, 0.28), rgba(0, 120, 255, 0.32)); border-color: #00e676; }
+  .mode-btn.thrill { background: linear-gradient(135deg, rgba(255, 23, 68, 0.35), rgba(255, 110, 0, 0.32)); border-color: #ff1744; }
+  .mode-btn.ochisabi { background: linear-gradient(135deg, rgba(0, 180, 255, 0.35), rgba(160, 0, 255, 0.35)); border-color: #40c4ff; }
+  .mode-title { font-size: 0.94rem; font-weight: 900; }
+  .mode-desc { font-size: 0.72rem; color: rgba(255, 255, 255, 0.88); line-height: 1.35; }
+
+  #result-screen { display: none; }
+  .result-status { font-size: 1.05rem; font-weight: 900; color: #ffea00; margin-bottom: 4px; }
+  .result-status.ejected { color: #ff1744; text-shadow: 0 0 12px #ff1744; }
+  .title-badge {
+    display: inline-block;
+    background: linear-gradient(90deg, #ff6a00, #ff00aa);
+    border: 2px solid #ffea00;
+    border-radius: 999px;
+    padding: 6px 18px;
+    font-size: clamp(1rem, 3.8vw, 1.4rem);
+    font-weight: 900;
+    margin: 6px 0 12px;
+    box-shadow: 0 0 22px rgba(255, 0, 170, 0.6);
+  }
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .res-item {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .res-item .r-label { font-size: 0.7rem; color: #80deea; }
+  .res-item .r-val { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; font-weight: 900; margin-top: 2px; }
+
+  .primary-btn {
+    background: linear-gradient(90deg, #00e5ff, #00e676);
+    color: #05101a;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 900;
+    cursor: pointer;
+    margin: 4px;
+  }
+  .secondary-btn {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin: 4px;
+  }
+</style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+  <div id="flash-overlay"></div>
+  <div id="screen-frame"></div>
+  <div id="fx-layer"></div>
+
+  <!-- 上部HUD -->
+  <div id="hud">
+    <div class="hud-top-row">
+      <div class="hud-stats-group">
+        <div class="hud-card">
+          <div class="hud-label">厄介スコア</div>
+          <div class="hud-value" id="hud-score">0</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-label">出禁ランク</div>
+          <div class="hud-value rank-val" id="hud-rank">一般ファン</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-label">コンボ</div>
+          <div class="hud-value combo-val" id="hud-combo">0</div>
+        </div>
+        <div class="hud-card section-bar-wrap">
+          <div class="hud-label" id="hud-section-label">🎵 Aメロ (x1.0)</div>
+          <div class="bar-bg"><div class="bar-fill" id="hud-section-bar"></div></div>
+        </div>
+        <div class="hud-card" id="hud-time-card" style="display:none;">
+          <div class="hud-label">残り時間</div>
+          <div class="hud-value time-val" id="hud-time">90.0</div>
+        </div>
+        <div class="hud-card" id="hud-hate-card" style="display:none; min-width:98px;">
+          <div class="hud-label">ヘイト / 警告</div>
+          <div class="bar-bg"><div class="bar-fill hate" id="hud-hate-bar"></div></div>
+          <div class="yellow-cards" id="hud-cards">
+            <div class="y-card"></div><div class="y-card"></div><div class="y-card"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right-col">
+        <div class="hud-controls">
+          <button class="mini-btn" id="btn-joy">🕹️ スティック</button>
+          <button class="mini-btn" id="btn-gfx">✨ 高画質</button>
+          <button class="mini-btn" id="btn-mute">🔊 ON</button>
+          <button class="mini-btn end-btn" id="btn-finish">🏁 終了</button>
+        </div>
+        <div id="minimap-wrap" title="会場レーダー">
+          <canvas id="minimap" width="110" height="110"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="banner-stack">
+      <div class="alert-pill" id="ochisabi-alert">⚠️ まもなく落ちサビ！静寂を破壊する準備を！</div>
+      <div class="alert-pill" id="staff-alert">🚨 警備スタッフが接近中！逃げろ＆大人しくしろ！</div>
+      <div class="alert-pill" id="active-buffs"></div>
+    </div>
+  </div>
+
+  <!-- 左下アナログ仮想ジョイスティック（スマホ自動表示・PC切替可） -->
+  <div id="joystick-zone">
+    <div id="joystick-base">
+      <div id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <!-- 下部2段アクションパネル（全10種） -->
+  <div id="action-bar">
+    <div class="action-grid">
+      <button class="act-btn b-uo" id="act-uo">
+        <span class="emoji">🔥</span><span class="label">UOグルグル</span><span class="key-hint">1 / 長押し</span>
+      </button>
+      <button class="act-btn b-kougai" id="act-kougai">
+        <span class="emoji">🦚</span><span class="label">光害孔雀</span><span class="key-hint">KEY: 2</span>
+      </button>
+      <button class="act-btn b-masai" id="act-masai">
+        <span class="emoji">🦘</span><span class="label">マサイ跳躍</span><span class="key-hint">SPACE</span>
+      </button>
+      <button class="act-btn b-call" id="act-call">
+        <span class="emoji">🐯</span><span class="label">家虎コール</span><span class="key-hint">KEY: 3</span>
+      </button>
+      <button class="act-btn b-lift" id="act-lift">
+        <span class="emoji">🙌</span><span class="label">リフト切替</span><span class="key-hint">KEY: 4</span>
+      </button>
+
+      <button class="act-btn b-balrog" id="act-balrog">
+        <span class="emoji">💥</span><span class="label">バルログ10本</span><span class="key-hint">KEY: 5</span>
+        <div class="cd-overlay" id="cd-balrog"></div>
+      </button>
+      <button class="act-btn b-otagei" id="act-otagei">
+        <span class="emoji">⚡</span><span class="label">高速オタ芸</span><span class="key-hint">KEY: 6</span>
+        <div class="cd-overlay" id="cd-otagei"></div>
+      </button>
+      <button class="act-btn b-uchiwa" id="act-uchiwa">
+        <span class="emoji">🪧</span><span class="label">デカうちわ</span><span class="key-hint">KEY: 7</span>
+      </button>
+      <button class="act-btn b-mosh" id="act-mosh">
+        <span class="emoji">🐂</span><span class="label">モッシュ突撃</span><span class="key-hint">KEY: 8</span>
+        <div class="cd-overlay" id="cd-mosh"></div>
+      </button>
+      <button class="act-btn b-circle" id="act-circle">
+        <span class="emoji">🌀</span><span class="label">厄介サークル</span><span class="key-hint">KEY: 9</span>
+        <div class="cd-overlay" id="cd-circle"></div>
+      </button>
+    </div>
+    <div class="controls-hint">
+      🖱️ ドラッグ/Q・Eで視点回転 ｜ ⌨️ WASD/矢印で360°自由移動 ｜ 🚧最前エリアx1.25 ｜ ✨落ちサビx3.0
+    </div>
+  </div>
+
+  <!-- タイトル画面 -->
+  <div class="modal-screen" id="title-screen">
+    <div class="modal-card">
+      <h1 class="game-title">合法厄介ライブ3D DX</h1>
+      <div class="game-subtitle">PC & MOBILE EDITION — FREE ROAM</div>
+      <div class="desc-box">
+        <b>PC・スマホ完全対応！</b> 左スティック（PCはWASD）で広いライブ会場を360度自由に駆け回り、<b>全10種類の厄介行為</b>を合法的にやりまくれ！<br>
+        🚧 <b>最前柵エリア</b>に行くとスコア1.25倍！ ✨ <b>落ちサビの静寂</b>を破壊するとスコア3倍＆観客総ツッコミ！<br>
+        <span style="opacity:0.75; font-size:0.73rem;">※フィクションです。現実のライブ現場ではルールとマナーを守りましょう。</span>
+      </div>
+      <div class="mode-grid">
+        <button class="mode-btn free" id="start-free">
+          <div class="mode-title">🌟 合法フリースタイル</div>
+          <div class="mode-desc">監視なし・時間無制限。広い客席を自由に移動して全10種の技を試し放題！</div>
+        </button>
+        <button class="mode-btn thrill" id="start-thrill">
+          <div class="mode-title">🚨 スリル現場 (90秒)</div>
+          <div class="mode-desc">レーダーを見て巡回スタッフの赤い視界から逃げ切れ！3回警告で出禁退場！</div>
+        </button>
+        <button class="mode-btn ochisabi" id="start-ochisabi">
+          <div class="mode-title">✨ 落ちサビ破壊 (60秒)</div>
+          <div class="mode-desc">次々訪れる落ちサビの静寂を完璧に破壊し続けるハイスコアアタック！</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div class="modal-screen" id="result-screen">
+    <div class="modal-card">
+      <div class="result-status" id="res-status">LIVE FINISHED!</div>
+      <h2 style="margin:0; font-size:1rem; color:#9be7ff;">最終到達・出禁ランク</h2>
+      <div class="title-badge" id="res-title">伝説の全通厄介神</div>
+
+      <div class="result-grid">
+        <div class="res-item"><div class="r-label">最終厄介スコア</div><div class="r-val" id="res-score">0</div></div>
+        <div class="res-item"><div class="r-label">落ちサビ破壊回数</div><div class="r-val" id="res-ochisabi">0 回</div></div>
+        <div class="res-item"><div class="r-label">消費UO本数</div><div class="r-val" id="res-uo">0 本</div></div>
+        <div class="res-item"><div class="r-label">吹き飛ばした観客</div><div class="r-val" id="res-mosh">0 人</div></div>
+      </div>
+
+      <div>
+        <button class="primary-btn" id="btn-replay">🔥 もう一回暴れる</button>
+        <button class="secondary-btn" id="btn-to-title">🏠 タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * デバイス判定 & Web Audio API サウンドエンジン (BPM160・iOS/Android対応)
+ * ============================================================================
+ */
+const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.isPlayingBGM = false;
+    this.bpm = 160;
+    this.step = 0;
+    this.timerId = null;
+    this.masterGain = null;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : 0.42;
+      this.masterGain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.02);
+    }
+    return this.muted;
+  }
+
+  startBGM() {
+    this.unlock();
+    if (this.isPlayingBGM) return;
+    this.isPlayingBGM = true;
+    this.step = 0;
+    const stepMs = (60 / this.bpm / 4) * 1000;
+    this.timerId = setInterval(() => this.playStep(), stepMs);
+  }
+
+  stopBGM() {
+    this.isPlayingBGM = false;
+    if (this.timerId) { clearInterval(this.timerId); this.timerId = null; }
+  }
+
+  playStep() {
+    if (!this.ctx || this.muted || this.ctx.state !== 'running') {
+      this.step = (this.step + 1) % 32;
+      return;
+    }
+    const now = this.ctx.currentTime;
+    const s = this.step;
+    const sec = state.section; // 'a' | 'b' | 'sabi' | 'ochisabi' | 'lassabi'
+    const bassNotes = [174.61, 196.00, 164.81, 220.00]; // F, G, Em, Am
+    const chordIdx = Math.floor(s / 8) % 4;
+
+    if (sec === 'ochisabi') {
+      // 落ちサビ：静かなピアノ風パッドソロ
+      if (s % 8 === 0) {
+        this.playSynth(bassNotes[chordIdx] * 2, 'sine', now, 0.65, 0.14);
+        this.playSynth(bassNotes[chordIdx] * 2.5, 'triangle', now, 0.6, 0.08);
+        this.playSynth(bassNotes[chordIdx] * 3, 'sine', now, 0.55, 0.06);
+      }
+      if (s % 4 === 2) {
+        this.playSynth(bassNotes[chordIdx] * 4, 'sine', now, 0.24, 0.05);
+      }
+    } else {
+      const isHigh = (sec === 'sabi' || sec === 'lassabi');
+      if (s % 4 === 0) this.playKick(now, isHigh ? 0.5 : 0.36);
+      if (s % 4 === 2) this.playHiHat(now, 0.05, isHigh ? 0.1 : 0.06);
+      if (s % 8 === 4) this.playSnare(now, isHigh ? 0.18 : 0.12);
+
+      if (s % 2 === 0) {
+        const freq = bassNotes[chordIdx] * (s % 4 === 2 ? 1.0 : 0.5);
+        this.playSynth(freq, 'sawtooth', now, 0.08, isHigh ? 0.15 : 0.11);
+      }
+      if ((isHigh || sec === 'b') && s % 2 === 0) {
+        const melodies = [523.25, 659.25, 783.99, 880.00, 1046.5, 880.00, 783.99, 659.25];
+        const note = melodies[(s / 2) % melodies.length] * (sec === 'lassabi' ? 1.122 : 1);
+        this.playSynth(note, 'square', now, 0.09, isHigh ? 0.065 : 0.04);
+      }
+    }
+    this.step = (this.step + 1) % 32;
+  }
+
+  playKick(time, vol = 0.45) {
+    const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+    osc.frequency.setValueAtTime(145, time);
+    osc.frequency.exponentialRampToValueAtTime(36, time + 0.11);
+    gain.gain.setValueAtTime(vol, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+    osc.connect(gain); gain.connect(this.masterGain);
+    osc.start(time); osc.stop(time + 0.13);
+  }
+
+  playSnare(time, vol = 0.15) {
+    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.07, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = this.ctx.createBufferSource(); n.buffer = buf;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.07);
+    n.connect(g); g.connect(this.masterGain); n.start(time);
+  }
+
+  playHiHat(time, dur, vol = 0.08) {
+    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * dur, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = this.ctx.createBufferSource(); n.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7200;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    n.connect(f); f.connect(g); g.connect(this.masterGain); n.start(time);
+  }
+
+  playSynth(freq, type, time, dur, vol) {
+    const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    osc.connect(g); g.connect(this.masterGain);
+    osc.start(time); osc.stop(time + dur + 0.01);
+  }
+
+  playUOCrack() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    this.playSynth(1500, 'triangle', now, 0.04, 0.4);
+    this.playSynth(240, 'sine', now, 0.14, 0.2);
+  }
+
+  playBalrog() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < 6; i++) {
+      this.playSynth(1100 + Math.random() * 700, 'square', now + i * 0.035, 0.035, 0.28);
+    }
+    const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(180, now + 0.18);
+    osc.frequency.exponentialRampToValueAtTime(30, now + 0.72);
+    g.gain.setValueAtTime(0.48, now + 0.18);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+    osc.connect(g); g.connect(this.masterGain);
+    osc.start(now + 0.18); osc.stop(now + 0.78);
+  }
+
+  playKougai() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    [523, 784, 1046, 1568].forEach((f, i) => {
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f * 0.6, now + i * 0.015);
+      osc.frequency.exponentialRampToValueAtTime(f * 2.2, now + 0.36);
+      g.gain.setValueAtTime(0.13, now + i * 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      osc.connect(g); g.connect(this.masterGain);
+      osc.start(now + i * 0.015); osc.stop(now + 0.45);
+    });
+  }
+
+  playMasai(bonus) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(bonus ? 290 : 210, now);
+    osc.frequency.exponentialRampToValueAtTime(bonus ? 1050 : 700, now + 0.22);
+    g.gain.setValueAtTime(0.35, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(g); g.connect(this.masterGain);
+    osc.start(now); osc.stop(now + 0.26);
+  }
+
+  playCall(isOchisabi) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const freqs = isOchisabi ? [523, 659, 784, 1046, 1318] : [440, 554, 659, 880];
+    freqs.forEach((f, i) => this.playSynth(f, 'sawtooth', now + i * 0.035, 0.16, isOchisabi ? 0.22 : 0.15));
+  }
+
+  playMosh() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    this.playKick(now, 0.65);
+    this.playSnare(now + 0.05, 0.35);
+    this.playSynth(120, 'sawtooth', now, 0.25, 0.35);
+  }
+
+  playCircle() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    [330, 440, 554, 659, 880].forEach((f, i) => this.playSynth(f, 'triangle', now + i * 0.05, 0.18, 0.22));
+  }
+
+  playToggle(on) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    this.playSynth(on ? 580 : 320, 'triangle', now, 0.14, 0.24);
+  }
+
+  playBuzzer() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      this.playSynth(145, 'sawtooth', now + i * 0.15, 0.12, 0.42);
+      this.playSynth(108, 'square', now + i * 0.15 + 0.05, 0.1, 0.35);
+    }
+  }
+}
+
+const sound = new SoundEngine();
+
+/**
+ * ============================================================================
+ * ゲーム状態管理 & ランク定義
+ * ============================================================================
+ */
+const RANKS = [
+  { score: 0, name: '一般ファン' },
+  { score: 2500, name: '現場常連' },
+  { score: 7000, name: '注意対象' },
+  { score: 15000, name: '厄介認定' },
+  { score: 28000, name: '出禁予備軍' },
+  { score: 50000, name: '伝説の全通厄介神' }
+];
+
+const CALL_PHRASES = [
+  { text: 'イエッタイガー！！', color: '#ffea00' },
+  { text: 'タイガー！ファイヤー！', color: '#ff5252' },
+  { text: 'サイバー！ファイバー！', color: '#00e5ff' },
+  { text: 'ジャージャー！！', color: '#ff4081' },
+  { text: 'うぉぉぉおおお！！', color: '#ff9100' }
+];
+
+const AUDIENCE_REACTIONS = {
+  light: ['眩しい！', '目がぁ！', '光害やめろ！', '神！'],
+  block: ['見えない！', '下げろ！', '邪魔だぞ！', '出禁にしろ！'],
+  noise: ['落ちサビだぞ！', '空気読め！', '出禁にしろ！', '静かにしろ！'],
+  mosh: ['うわぁぁ！', '押すな！', '危ない！', '退場しろ！']
+};
+
+const VENUE_BOUNDS = { minX: -9.8, maxX: 9.8, minZ: -5.2, maxZ: 10.2 };
+
+const state = {
+  running: false,
+  mode: 'free', // 'free' | 'thrill' | 'ochisabi'
+  highQuality: !isTouchDevice,
+  showJoystick: isTouchDevice,
+
+  score: 0,
+  combo: 0,
+  comboTimer: 0,
+  timeLeft: 90.0,
+  hate: 0,
+  warnings: 0,
+  warningCooldown: 0,
+
+  uoCount: 0,
+  ochisabiBreaks: 0,
+  moshHits: 0,
+  currentRankIdx: 0,
+
+  // 楽曲セクション: 'a' -> 'b' -> 'sabi' -> 'ochisabi' -> 'lassabi'
+  section: 'a',
+  sectionTimer: 0,
+  sectionDuration: 8,
+
+  // プレイヤー位置・物理
+  posX: 0,
+  posZ: 5.5,
+  dashVX: 0,
+  dashVZ: 0,
+  baseEyeY: 1.65,
+  jumpY: 0,
+  jumpVel: 0,
+  isGrounded: true,
+  lastLandTime: 0,
+  isLifted: false,
+  liftHeight: 0,
+  shakeTime: 0,
+
+  // 視点
+  yaw: 0,
+  pitch: 0.05,
+
+  // 10種アクション状態＆クールダウン
+  uoHolding: false,
+  uoSpinTimer: 0,
+  uoCrackAccum: 0,
+  kougaiTimer: 0,
+  balrogTimer: 0,
+  otageiTimer: 0,
+  uchiwaActive: false,
+  uchiwaTick: 0,
+  moshTimer: 0,
+  circleTimer: 0,
+  circleTick: 0,
+  cd: { balrog: 0, otagei: 0, mosh: 0, circle: 0 },
+
+  // 入力
+  keys: {},
+  joyX: 0,
+  joyY: 0
+};
+
+/**
+ * ============================================================================
+ * Three.js シーン構築（InstancedMesh による130人観客最適化）
+ * ============================================================================
+ */
+let scene, camera, renderer;
+let ambientLight, soloSpotLight, playerLight;
+let stageLights = [], laserBeams = [], idols = [];
+let screenCtx, screenTexture;
+let handGroup, normalStick, uoGroup, uoRing, kougaiGroup, balrogGroup, otageiGroup, uchiwaMesh;
+let staffs = [];
+let circleGroup, circleMembers = [];
+let particles = [], shockwaves = [], speechSprites = [];
+let balrogPillar;
+
+// InstancedMesh 観客データ
+let audBodyMesh, audHeadMesh, audStickMesh;
+const audienceData = [];
+const dummyObj = new THREE.Object3D();
+
+function initThree() {
+  const container = document.getElementById('canvas-container');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x040410);
+  scene.fog = new THREE.FogExp2(0x060618, 0.026);
+
+  camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.rotation.order = 'YXZ';
+  scene.add(camera);
+
+  renderer = new THREE.WebGLRenderer({ antialias: !isTouchDevice, powerPreference: 'high-performance' });
+  renderer.domElement.id = 'game-canvas';
+  applyGraphicsQuality();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  container.appendChild(renderer.domElement);
+
+  ambientLight = new THREE.AmbientLight(0x2a2a4a, 0.85);
+  scene.add(ambientLight);
+
+  soloSpotLight = new THREE.PointLight(0x88ddff, 0, 20);
+  soloSpotLight.position.set(0, 6.5, -8.5);
+  scene.add(soloSpotLight);
+
+  playerLight = new THREE.PointLight(0xff7700, 0, 22);
+  camera.add(playerLight);
+
+  buildVenue();
+  buildStageAndIdols();
+  buildInstancedAudience();
+  buildPlayerHands();
+  buildStaffs();
+  buildYakkaiCircle();
+  buildBalrogPillar();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+function applyGraphicsQuality() {
+  const maxDpr = state.highQuality ? Math.min(window.devicePixelRatio, 2) : Math.min(window.devicePixelRatio, 1.25);
+  if (renderer) renderer.setPixelRatio(maxDpr);
+  const btn = document.getElementById('btn-gfx');
+  if (btn) btn.textContent = state.highQuality ? '✨ 高画質' : '⚡ 軽量';
+}
+
+function buildVenue() {
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(42, 46),
+    new THREE.MeshStandardMaterial({ color: 0x0e0e1c, roughness: 0.65, metalness: 0.25 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(38, 38, 0x252560, 0x12122c);
+  grid.position.y = 0.01;
+  scene.add(grid);
+
+  // 最前エリア床マーカー（z = -5.5 〜 -2.5）
+  const frontZone = new THREE.Mesh(
+    new THREE.PlaneGeometry(20, 3.0),
+    new THREE.MeshBasicMaterial({ color: 0xff00aa, transparent: true, opacity: 0.12, side: THREE.DoubleSide })
+  );
+  frontZone.rotation.x = -Math.PI / 2;
+  frontZone.position.set(0, 0.02, -4.1);
+  scene.add(frontZone);
+
+  // 光る最前柵
+  const fenceMat = new THREE.MeshStandardMaterial({ color: 0x99aacc, metalness: 0.8, roughness: 0.25 });
+  const glowBar = new THREE.Mesh(new THREE.BoxGeometry(20.2, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xff00aa }));
+  glowBar.position.set(0, 1.18, -5.8);
+  scene.add(glowBar);
+  for (let x = -10; x <= 10; x += 2) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.15, 6), fenceMat);
+    post.position.set(x, 0.57, -5.8);
+    scene.add(post);
+  }
+}
+
+function buildStageAndIdols() {
+  const stage = new THREE.Mesh(
+    new THREE.BoxGeometry(22, 1.5, 7),
+    new THREE.MeshStandardMaterial({ color: 0x16162a, roughness: 0.35, metalness: 0.6 })
+  );
+  stage.position.set(0, 0.75, -10);
+  scene.add(stage);
+
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(22.1, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+  edge.position.set(0, 1.5, -6.5);
+  scene.add(edge);
+
+  // 巨大LEDスクリーン
+  const sc = document.createElement('canvas');
+  sc.width = 512; sc.height = 256;
+  screenCtx = sc.getContext('2d');
+  screenTexture = new THREE.CanvasTexture(sc);
+  const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 6.4), new THREE.MeshBasicMaterial({ map: screenTexture }));
+  screenMesh.position.set(0, 5.4, -13.2);
+  scene.add(screenMesh);
+
+  // スポットライト＆レーザー
+  const beamCols = [0xff00aa, 0x00f0ff, 0xffea00, 0x00ff88, 0xaa00ff];
+  for (let i = 0; i < 5; i++) {
+    const x = -7.5 + i * 3.75;
+    const light = new THREE.PointLight(beamCols[i], 1.5, 25);
+    light.position.set(x, 8.8, -7);
+    scene.add(light);
+    stageLights.push(light);
+
+    const coneGeo = new THREE.ConeGeometry(1.7, 15, 12, 1, true);
+    coneGeo.translate(0, -7.5, 0);
+    const beam = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
+      color: beamCols[i], transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    beam.position.set(x, 9.2, -7);
+    scene.add(beam);
+    laserBeams.push({ mesh: beam, phase: i * 1.2 });
+  }
+
+  // 3人組アイドル
+  const idolCols = [0xff4081, 0x00e5ff, 0xffea00];
+  const idolX = [-3.4, 0, 3.4];
+  idolCols.forEach((col, i) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.ConeGeometry(0.45, 1.15, 10),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35 })
+    );
+    body.position.y = 0.65; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffe0bd }));
+    head.position.y = 1.42; g.add(head);
+
+    const armGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.55, 6);
+    const armMat = new THREE.MeshStandardMaterial({ color: 0xffe0bd });
+    const lArm = new THREE.Mesh(armGeo, armMat); lArm.position.set(-0.42, 1.1, 0.15); lArm.rotation.z = 0.7; g.add(lArm);
+    const rArm = new THREE.Mesh(armGeo, armMat); rArm.position.set(0.42, 1.1, 0.15); rArm.rotation.z = -0.7; g.add(rArm);
+
+    g.position.set(idolX[i], 1.5, -9.2);
+    scene.add(g);
+    idols.push({ group: g, baseX: idolX[i], phase: i * 1.1, lArm, rArm, isCenter: i === 1 });
+  });
+}
+
+// 130人以上の観客を InstancedMesh で超軽量描画
+function buildInstancedAudience() {
+  const cols = [0xff4081, 0x00e5ff, 0xffea00, 0x69f0ae, 0xe040fb];
+  for (let row = 0; row < 9; row++) {
+    for (let col = -7; col <= 7; col++) {
+      const x = col * 1.32 + (Math.random() - 0.5) * 0.35;
+      const z = -4.2 + row * 1.65 + (Math.random() - 0.5) * 0.35;
+      // 初期スポーン周辺は少し空ける
+      if (Math.abs(x) < 1.3 && Math.abs(z - 5.5) < 1.3) continue;
+      audienceData.push({
+        baseX: x, baseZ: z,
+        x, y: 0, z,
+        vx: 0, vy: 0, vz: 0,
+        knocked: 0, dazzle: 0, rotX: 0, rotZ: 0,
+        phase: Math.random() * Math.PI * 2,
+        color: new THREE.Color(cols[Math.floor(Math.random() * cols.length)])
+      });
+    }
+  }
+
+  const count = audienceData.length;
+  audBodyMesh = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.24, 0.28, 1.1, 7),
+    new THREE.MeshStandardMaterial({ color: 0x1a1e34, roughness: 0.8 }),
+    count
+  );
+  audHeadMesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.2, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0x30263c, roughness: 0.7 }),
+    count
+  );
+  audStickMesh = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.028, 0.028, 0.46, 5),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    count
+  );
+
+  for (let i = 0; i < count; i++) {
+    audStickMesh.setColorAt(i, audienceData[i].color);
+  }
+  audStickMesh.instanceColor.needsUpdate = true;
+
+  scene.add(audBodyMesh, audHeadMesh, audStickMesh);
+}
+
+function spawnAudienceSpeech(x, y, z, text, color = '#ffeb3b') {
+  if (speechSprites.length > (state.highQuality ? 16 : 8)) return;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(10, 10, 25, 0.88)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 240, 76, 20);
+  ctx.fill(); ctx.stroke();
+
+  ctx.font = '900 32px sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 48);
+
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sp = new THREE.Sprite(mat);
+  sp.position.set(x, y + 2.1, z);
+  sp.scale.set(2.1, 0.78, 1);
+  scene.add(sp);
+  speechSprites.push({ sp, tex, age: 0 });
+}
+
+function buildPlayerHands() {
+  handGroup = new THREE.Group();
+  handGroup.position.set(0, -0.45, -0.95);
+  camera.add(handGroup);
+
+  normalStick = new THREE.Group();
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xdddddd }));
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
+  gl.position.y = 0.3; normalStick.add(h, gl);
+  normalStick.position.set(0.36, -0.05, 0);
+  handGroup.add(normalStick);
+
+  uoGroup = new THREE.Group(); uoGroup.visible = false;
+  const uoMat = new THREE.MeshBasicMaterial({ color: 0xff6600 });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.65, 6), uoMat);
+    st.position.set(Math.cos(a) * 0.14, Math.sin(a) * 0.14, 0);
+    st.rotation.z = a + Math.PI / 2;
+    uoGroup.add(st);
+  }
+  uoRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.36, 0.055, 8, 22),
+    new THREE.MeshBasicMaterial({ color: 0xff7700, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending })
+  );
+  uoGroup.add(uoRing);
+  uoGroup.position.set(0.28, 0.05, -0.1);
+  handGroup.add(uoGroup);
+
+  kougaiGroup = new THREE.Group(); kougaiGroup.visible = false;
+  const kCols = [0xffffff, 0x00ffff, 0xff00ff, 0xffff00];
+  for (let i = -7; i <= 7; i++) {
+    const ang = i * 0.135;
+    const bar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.024, 0.024, 0.9, 5),
+      new THREE.MeshBasicMaterial({ color: kCols[Math.abs(i) % kCols.length] })
+    );
+    bar.position.set(Math.sin(ang) * 0.36, Math.cos(ang) * 0.36 - 0.15, -0.05);
+    bar.rotation.z = -ang;
+    kougaiGroup.add(bar);
+  }
+  kougaiGroup.position.set(0, 0.1, -0.15);
+  handGroup.add(kougaiGroup);
+
+  balrogGroup = new THREE.Group(); balrogGroup.visible = false;
+  [-0.36, 0.36].forEach((sideX, idx) => {
+    for (let f = -2; f <= 2; f++) {
+      const ang = f * 0.22 + (idx === 0 ? 0.2 : -0.2);
+      const uo = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.025, 0.72, 5),
+        new THREE.MeshBasicMaterial({ color: 0xff8800 })
+      );
+      uo.position.set(sideX + Math.sin(ang) * 0.15, 0.15 + Math.cos(ang) * 0.12, -0.1);
+      uo.rotation.z = -ang;
+      balrogGroup.add(uo);
+    }
+  });
+  handGroup.add(balrogGroup);
+
+  otageiGroup = new THREE.Group(); otageiGroup.visible = false;
+  const lBlade = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.8, 6), new THREE.MeshBasicMaterial({ color: 0xff00aa }));
+  const rBlade = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.8, 6), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+  lBlade.position.set(-0.35, 0.1, 0);
+  rBlade.position.set(0.35, 0.1, 0);
+  otageiGroup.add(lBlade, rBlade);
+  otageiGroup.userData = { lBlade, rBlade };
+  handGroup.add(otageiGroup);
+
+  const uc = document.createElement('canvas');
+  uc.width = 512; uc.height = 256;
+  const uctx = uc.getContext('2d');
+  uctx.fillStyle = '#110022'; uctx.fillRect(0, 0, 512, 256);
+  uctx.strokeStyle = '#ffea00'; uctx.lineWidth = 14; uctx.strokeRect(10, 10, 492, 236);
+  uctx.font = '900 84px sans-serif'; uctx.textAlign = 'center';
+  uctx.fillStyle = '#ff00aa'; uctx.fillText('俺を見ろ!!', 256, 115);
+  uctx.font = '900 54px sans-serif';
+  uctx.fillStyle = '#00ffea'; uctx.fillText('結婚して❤レスくれ', 256, 200);
+  uchiwaMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.15, 0.58),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(uc), side: THREE.DoubleSide })
+  );
+  uchiwaMesh.position.set(0, 0.62, -0.35);
+  uchiwaMesh.visible = false;
+  handGroup.add(uchiwaMesh);
+}
+
+function buildStaffs() {
+  const startPositions = [[-7.2, -4.5], [7.2, -4.5], [0, 8.8]];
+  startPositions.forEach(([sx, sz], i) => {
+    const g = new THREE.Group();
+    g.visible = false;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+    body.position.y = 0.75; g.add(body);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0xff1744 }));
+    band.position.y = 1.1; g.add(band);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshStandardMaterial({ color: 0xe0b899 }));
+    head.position.y = 1.6; g.add(head);
+
+    const coneGeo = new THREE.ConeGeometry(3.8, 12, 14, 1, true);
+    coneGeo.translate(0, -6, 0); coneGeo.rotateX(-Math.PI / 2);
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: 0xff0033, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const cone = new THREE.Mesh(coneGeo, coneMat);
+    cone.position.set(0, 1.5, 0.3);
+    g.add(cone);
+
+    g.position.set(sx, 0, sz);
+    scene.add(g);
+    staffs.push({ group: g, coneMat, baseX: sx, baseZ: sz, phase: i * 2.1 });
+  });
+}
+
+function buildYakkaiCircle() {
+  circleGroup = new THREE.Group();
+  circleGroup.visible = false;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.7, 2.05, 28),
+    new THREE.MeshBasicMaterial({ color: 0x00ffaa, side: THREE.DoubleSide, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.05;
+  circleGroup.add(ring);
+
+  const mCols = [0xff00aa, 0xffea00, 0x00e5ff, 0xff6a00];
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 1.05, 7), new THREE.MeshStandardMaterial({ color: mCols[i], emissive: mCols[i], emissiveIntensity: 0.4 }));
+    b.position.y = 0.6; m.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.2, 7, 7), new THREE.MeshStandardMaterial({ color: 0xffe0bd }));
+    h.position.y = 1.32; m.add(h);
+    const a = (i / 4) * Math.PI * 2;
+    m.position.set(Math.cos(a) * 1.85, 0, Math.sin(a) * 1.85);
+    circleGroup.add(m);
+    circleMembers.push({ mesh: m, angle: a });
+  }
+  scene.add(circleGroup);
+}
+
+function buildBalrogPillar() {
+  balrogPillar = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.3, 1.8, 16, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xff7700, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  balrogPillar.position.y = 8;
+  scene.add(balrogPillar);
+}
+
+function spawnShockwave(colorHex, speed = 16) {
+  const mesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.3, 0.58, 22),
+    new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
+  );
+  const fx = -Math.sin(state.yaw) * 1.2;
+  const fz = -Math.cos(state.yaw) * 1.2;
+  mesh.position.set(state.posX + fx, camera.position.y, state.posZ + fz);
+  mesh.rotation.y = state.yaw;
+  scene.add(mesh);
+  shockwaves.push({ mesh, age: 0, speed });
+}
+
+function spawnParticles(count, colorHex, spread = 8) {
+  const actualCount = state.highQuality ? count : Math.max(1, Math.ceil(count * 0.5));
+  const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+  const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+  for (let i = 0; i < actualCount; i++) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(state.posX, camera.position.y - 0.1, state.posZ);
+    scene.add(m);
+    particles.push({
+      mesh: m,
+      vx: (Math.random() - 0.5) * spread,
+      vy: Math.random() * spread * 0.8 + 1.5,
+      vz: (Math.random() - 0.5) * spread,
+      age: 0
+    });
+  }
+}
+
+/**
+ * ============================================================================
+ * スコア・最前エリア・落ちサビ破壊・観客リアクション・10種アクション
+ * ============================================================================
+ */
+function addScore(basePoints, label, hateAdd = 6) {
+  if (!state.running) return;
+  state.combo++;
+  state.comboTimer = 3.2;
+
+  let mult = 1.0;
+  let tags = [];
+
+  if (state.posZ <= -2.5) { mult *= 1.25; tags.push('最前x1.25'); }
+
+  if (state.section === 'sabi') mult *= 1.5;
+  else if (state.section === 'lassabi') mult *= 2.0;
+  else if (state.section === 'ochisabi') {
+    mult *= 3.0;
+    state.ochisabiBreaks++;
+    tags.push('落ちサビ破壊x3!!');
+    showCallText('💥 落ちサビ破壊ボーナス x3.0!! 💥', '#ffea00', true);
+    reactNearbyAudience('noise', 4, 8.0);
+  }
+
+  if (state.isLifted) { mult *= 2.0; tags.push('リフトx2'); }
+  if (!state.isGrounded && state.jumpY > 0.6) { mult *= 1.5; tags.push('空中x1.5'); }
+
+  const comboBonus = 1 + Math.min(state.combo, 60) * 0.03;
+  const gained = Math.round(basePoints * mult * comboBonus);
+  state.score += gained;
+
+  if (state.mode === 'thrill') {
+    state.hate = Math.min(100, state.hate + hateAdd * (state.isLifted ? 1.8 : 1.0));
+  }
+
+  let newRankIdx = 0;
+  for (let i = RANKS.length - 1; i >= 0; i--) {
+    if (state.score >= RANKS[i].score) { newRankIdx = i; break; }
+  }
+  if (newRankIdx > state.currentRankIdx) {
+    state.currentRankIdx = newRankIdx;
+    showCallText(`👑 ランク昇格：${RANKS[newRankIdx].name}！`, '#00ffcc', false);
+  }
+
+  const el = document.createElement('div');
+  el.className = 'floating-score';
+  el.textContent = `+${gained} ${label || ''} ${tags.join(' ')}`;
+  el.style.left = (32 + Math.random() * 36) + '%';
+  el.style.top = (38 + Math.random() * 16) + '%';
+  document.getElementById('fx-layer').appendChild(el);
+  setTimeout(() => el.remove(), 850);
+}
+
+function showCallText(text, color, isExtreme = false) {
+  const el = document.createElement('div');
+  el.className = 'call-text' + (isExtreme ? ' extreme' : '');
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = isExtreme ? '50%' : (24 + Math.random() * 52) + '%';
+  el.style.top = isExtreme ? '30%' : (22 + Math.random() * 30) + '%';
+  document.getElementById('fx-layer').appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+
+function triggerFlash(bgCss, opacity = 0.7) {
+  const ov = document.getElementById('flash-overlay');
+  ov.style.background = bgCss;
+  ov.style.opacity = String(opacity);
+  setTimeout(() => { ov.style.opacity = '0'; }, 115);
+}
+
+function reactNearbyAudience(type, maxSpeeches = 2, radius = 6.5) {
+  const phrases = AUDIENCE_REACTIONS[type] || AUDIENCE_REACTIONS.light;
+  const col = type === 'mosh' ? '#ff5252' : (type === 'noise' ? '#ffea00' : '#00e5ff');
+  let count = 0;
+  for (let i = 0; i < audienceData.length; i++) {
+    const a = audienceData[i];
+    const d = Math.hypot(a.x - state.posX, a.z - state.posZ);
+    if (d < radius) {
+      a.dazzle = Math.min(2.2, a.dazzle + 1.2);
+      if (count < maxSpeeches && Math.random() < 0.42) {
+        const txt = phrases[Math.floor(Math.random() * phrases.length)];
+        spawnAudienceSpeech(a.x, a.y, a.z, txt, col);
+        count++;
+      }
+    }
+  }
+}
+
+// --- 10種類の厄介アクション ---
+function actUO() {
+  if (!state.running) return;
+  state.uoSpinTimer = 0.55;
+  state.uoCount++;
+  sound.playUOCrack();
+  addScore(120, 'UO!', 5);
+  triggerFlash('radial-gradient(circle, rgba(255,190,60,0.8), rgba(255,80,0,0.45), transparent)', 0.4);
+  reactNearbyAudience('light', 1, 5.5);
+}
+
+function actKougai() {
+  if (!state.running) return;
+  state.kougaiTimer = 0.85;
+  sound.playKougai();
+  addScore(340, '光害孔雀!', 14);
+  triggerFlash('radial-gradient(circle, #ffffff 0%, #e0ffff 45%, #ff00ff 100%)', 0.88);
+  spawnShockwave(0xffffff, 22);
+  reactNearbyAudience('light', 3, 9.0);
+}
+
+function actMasai() {
+  if (!state.running) return;
+  if (!state.isGrounded && state.jumpY > 0.6) return;
+  const now = performance.now();
+  const isRhythm = (now - state.lastLandTime) < 430 && state.lastLandTime > 0;
+  state.jumpVel = isRhythm ? 12.6 : 10.8;
+  state.isGrounded = false;
+  sound.playMasai(isRhythm);
+  addScore(isRhythm ? 260 : 150, isRhythm ? '連続マサイ!' : 'マサイ!', 7);
+}
+
+function actCall() {
+  if (!state.running) return;
+  const isOchi = state.section === 'ochisabi';
+  sound.playCall(isOchi);
+  const p = CALL_PHRASES[Math.floor(Math.random() * CALL_PHRASES.length)];
+  showCallText(p.text, p.color, isOchi);
+  spawnShockwave(new THREE.Color(p.color).getHex(), 18);
+  addScore(isOchi ? 450 : 210, 'CALL!', 10);
+  reactNearbyAudience('noise', 2, 7.0);
+}
+
+function actLift() {
+  if (!state.running) return;
+  state.isLifted = !state.isLifted;
+  sound.playToggle(state.isLifted);
+  document.getElementById('act-lift').classList.toggle('active-toggle', state.isLifted);
+  if (state.isLifted) {
+    addScore(150, 'リフトUP!', 15);
+    reactNearbyAudience('block', 2, 6.0);
+  }
+}
+
+function actBalrog() {
+  if (!state.running || state.cd.balrog > 0) return;
+  state.cd.balrog = 8.0;
+  state.balrogTimer = 1.4;
+  state.uoCount += 10;
+  state.shakeTime = 0.65;
+  sound.playBalrog();
+  showCallText('🔥 バルログ10本爆折り！！ 🔥', '#ff7700', true);
+  triggerFlash('radial-gradient(circle, #ffffff 0%, #ffaa00 50%, #ff2200 100%)', 0.9);
+  spawnParticles(24, 0xff7700, 11);
+  spawnShockwave(0xff6600, 26);
+  addScore(950, 'BALROG!!', 26);
+  reactNearbyAudience('light', 4, 11.0);
+}
+
+function actOtagei() {
+  if (!state.running || state.cd.otagei > 0) return;
+  state.cd.otagei = 7.0;
+  state.otageiTimer = 4.5;
+  sound.playKougai();
+  showCallText('⚡ 高速オタ芸発動！ ⚡', '#00f0ff', false);
+  addScore(420, 'オタ芸発動!', 14);
+  reactNearbyAudience('block', 2, 6.0);
+}
+
+function actUchiwa() {
+  if (!state.running) return;
+  state.uchiwaActive = !state.uchiwaActive;
+  sound.playToggle(state.uchiwaActive);
+  document.getElementById('act-uchiwa').classList.toggle('active-toggle', state.uchiwaActive);
+  if (state.uchiwaActive) {
+    addScore(140, 'デカうちわ掲げ!', 8);
+    reactNearbyAudience('block', 3, 6.5);
+  }
+}
+
+function actMosh() {
+  if (!state.running || state.cd.mosh > 0) return;
+  state.cd.mosh = 4.0;
+  state.moshTimer = 0.45;
+  // 向いている方向へダッシュ突撃
+  state.dashVX = -Math.sin(state.yaw) * 18.0;
+  state.dashVZ = -Math.cos(state.yaw) * 18.0;
+  state.shakeTime = 0.35;
+  sound.playMosh();
+
+  let hits = 0;
+  for (let i = 0; i < audienceData.length; i++) {
+    const a = audienceData[i];
+    const dx = a.x - state.posX;
+    const dz = a.z - state.posZ;
+    const d = Math.hypot(dx, dz);
+    if (d < 4.5) {
+      const ang = Math.atan2(dx, dz);
+      a.vx = Math.sin(ang) * 9.5 + (Math.random() - 0.5) * 3;
+      a.vz = Math.cos(ang) * 9.5;
+      a.vy = 5.5 + Math.random() * 2.5;
+      a.knocked = 2.0;
+      hits++;
+    }
+  }
+  state.moshHits += hits;
+  if (hits > 0) reactNearbyAudience('mosh', 3, 6.5);
+
+  if (state.posZ < -2.6) {
+    state.jumpVel = 9.5;
+    state.isGrounded = false;
+    showCallText('🤘 最前柵ダイブ決まった！！ 🤘', '#ff4081', true);
+    addScore(650 + hits * 80, '柵ダイブ!', 20);
+  } else {
+    showCallText(`🐂 モッシュ突撃！(${hits}人吹っ飛ばし)`, '#ff6d00', false);
+    addScore(280 + hits * 65, 'モッシュ!', 14);
+  }
+}
+
+function actCircle() {
+  if (!state.running || state.cd.circle > 0) return;
+  state.cd.circle = 10.0;
+  state.circleTimer = 5.5;
+  sound.playCircle();
+  showCallText('🌀 厄介サークル展開！ツーステ祭り！ 🌀', '#69f0ae', true);
+  addScore(500, 'サークル展開!', 22);
+  reactNearbyAudience('mosh', 3, 7.5);
+}
+
+/**
+ * ============================================================================
+ * 楽曲セクション進行 & スタッフ追跡AI & ミニマップ描画
+ * ============================================================================
+ */
+function updateSongSection(dt) {
+  state.sectionTimer += dt;
+  const ochiAlert = document.getElementById('ochisabi-alert');
+  const frameEl = document.getElementById('screen-frame');
+
+  if (state.sectionTimer >= state.sectionDuration) {
+    state.sectionTimer = 0;
+    if (state.mode === 'ochisabi') {
+      state.section = (state.section === 'ochisabi') ? 'sabi' : 'ochisabi';
+      state.sectionDuration = (state.section === 'ochisabi') ? 6.5 : 4.5;
+    } else {
+      const order = ['a', 'b', 'sabi', 'ochisabi', 'lassabi'];
+      const durs = { a: 8, b: 8, sabi: 10, ochisabi: 7.5, lassabi: 10 };
+      const next = order[(order.indexOf(state.section) + 1) % order.length];
+      state.section = next;
+      state.sectionDuration = durs[next];
+    }
+  }
+
+  const remain = state.sectionDuration - state.sectionTimer;
+  const isPreOchi = (state.section === 'sabi' && remain <= 3.0);
+
+  if (state.section === 'ochisabi') {
+    ochiAlert.textContent = '✨ 落ちサビ突入！静寂を破壊しろ！(スコア3倍) ✨';
+    ochiAlert.style.display = 'block';
+    if (!frameEl.classList.contains('danger')) frameEl.className = 'ochisabi';
+  } else if (isPreOchi) {
+    ochiAlert.textContent = '⚠️ まもなく落ちサビ！破壊の準備を！';
+    ochiAlert.style.display = 'block';
+    if (!frameEl.classList.contains('danger')) frameEl.className = '';
+  } else {
+    ochiAlert.style.display = 'none';
+    if (!frameEl.classList.contains('danger')) frameEl.className = '';
+  }
+
+  const names = {
+    a: '🎵 Aメロ (x1.0)',
+    b: '🎵 Bメロ (x1.0)',
+    sabi: '🔥 サビ (x1.5)',
+    ochisabi: '✨ 落ちサビ (x3.0!!)',
+    lassabi: '💥 ラスサビ (x2.0)'
+  };
+  document.getElementById('hud-section-label').textContent = names[state.section];
+  const bar = document.getElementById('hud-section-bar');
+  bar.style.width = `${(state.sectionTimer / state.sectionDuration) * 100}%`;
+  bar.className = 'bar-fill' + (state.section === 'ochisabi' ? ' ochisabi' : '');
+}
+
+function updateStaffs(dt, t) {
+  if (state.mode !== 'thrill') return;
+
+  const decay = (state.isLifted || state.circleTimer > 0 || state.uchiwaActive) ? 2.5 : 8.5;
+  state.hate = Math.max(0, state.hate - decay * dt);
+  document.getElementById('hud-hate-bar').style.width = `${state.hate}%`;
+
+  const isChasing = state.hate >= 42;
+  let nearestDist = 999;
+
+  staffs.forEach(s => {
+    if (isChasing) {
+      const dx = state.posX - s.group.position.x;
+      const dz = state.posZ - s.group.position.z;
+      const dist = Math.hypot(dx, dz);
+      nearestDist = Math.min(nearestDist, dist);
+
+      s.group.rotation.y = Math.atan2(dx, dz);
+      const spd = 2.0 + (state.hate / 100) * 1.9;
+      if (dist > 1.2) {
+        s.group.position.x += (dx / dist) * spd * dt;
+        s.group.position.z += (dz / dist) * spd * dt;
+      }
+      s.coneMat.opacity = 0.34;
+    } else {
+      s.group.position.x = s.baseX + Math.sin(t * 0.75 + s.phase) * 3.8;
+      s.group.position.z = s.baseZ + Math.cos(t * 0.55 + s.phase) * 1.8;
+      s.group.rotation.y = Math.atan2(Math.cos(t * 0.75 + s.phase), -Math.sin(t * 0.55 + s.phase));
+      s.coneMat.opacity = 0.15;
+    }
+  });
+
+  const alertEl = document.getElementById('staff-alert');
+  const frameEl = document.getElementById('screen-frame');
+  if (isChasing && nearestDist < 5.8) {
+    alertEl.style.display = 'block';
+    frameEl.className = 'danger';
+  } else {
+    alertEl.style.display = 'none';
+    if (frameEl.classList.contains('danger')) frameEl.className = '';
+  }
+
+  if (isChasing && nearestDist < 1.85 && state.warningCooldown <= 0) {
+    state.warnings++;
+    state.warningCooldown = 2.6;
+    state.hate = 22;
+    state.combo = 0;
+    sound.playBuzzer();
+    triggerFlash('rgba(255, 0, 40, 0.85)', 0.78);
+    showCallText(state.warnings >= 3 ? '🚫 出禁・つまみ出し退場！！' : `⚠️ 厳重注意 (${state.warnings}/3)！`, '#ff1744', true);
+    updateWarningUI();
+    if (state.warnings >= 3) setTimeout(() => endGame(true), 650);
+  }
+}
+
+function updateWarningUI() {
+  document.querySelectorAll('#hud-cards .y-card').forEach((c, i) => {
+    c.className = 'y-card';
+    if (i < state.warnings) c.classList.add(state.warnings >= 3 ? 'red' : 'active');
+  });
+}
+
+// タクティカル・ミニマップ描画
+const minimapCanvas = document.getElementById('minimap');
+const mCtx = minimapCanvas.getContext('2d');
+
+function drawMinimap() {
+  const w = 110, h = 110;
+  mCtx.clearRect(0, 0, w, h);
+
+  // 背景
+  mCtx.fillStyle = 'rgba(8, 12, 30, 0.9)';
+  mCtx.fillRect(0, 0, w, h);
+
+  // ステージ（上部）
+  mCtx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+  mCtx.fillRect(15, 6, 80, 14);
+  // 最前エリア
+  mCtx.fillStyle = 'rgba(255, 0, 170, 0.28)';
+  mCtx.fillRect(15, 22, 80, 13);
+
+  const mapX = (x) => 55 + (x / 11) * 42;
+  const mapZ = (z) => 22 + ((z + 5.5) / 16.5) * 76;
+
+  // スタッフ＋赤い視界コーン
+  if (state.mode === 'thrill') {
+    staffs.forEach(s => {
+      const sx = mapX(s.group.position.x);
+      const sz = mapZ(s.group.position.z);
+      const ang = s.group.rotation.y;
+      mCtx.save();
+      mCtx.translate(sx, sz);
+      mCtx.rotate(-ang);
+      mCtx.fillStyle = 'rgba(255, 23, 68, 0.35)';
+      mCtx.beginPath();
+      mCtx.moveTo(0, 0);
+      mCtx.arc(0, 0, 20, Math.PI / 2 - 0.45, Math.PI / 2 + 0.45);
+      mCtx.closePath();
+      mCtx.fill();
+      mCtx.restore();
+
+      mCtx.fillStyle = '#ff1744';
+      mCtx.beginPath();
+      mCtx.arc(sx, sz, 3.8, 0, Math.PI * 2);
+      mCtx.fill();
+    });
+  }
+
+  // プレイヤー＋視界コーン
+  const px = mapX(state.posX);
+  const pz = mapZ(state.posZ);
+  mCtx.save();
+  mCtx.translate(px, pz);
+  mCtx.rotate(-state.yaw);
+  mCtx.fillStyle = 'rgba(0, 255, 204, 0.32)';
+  mCtx.beginPath();
+  mCtx.moveTo(0, 0);
+  mCtx.arc(0, 0, 18, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
+  mCtx.closePath();
+  mCtx.fill();
+  mCtx.restore();
+
+  mCtx.fillStyle = '#00ffcc';
+  mCtx.beginPath();
+  mCtx.arc(px, pz, 4.2, 0, Math.PI * 2);
+  mCtx.fill();
+}
+
+/**
+ * ============================================================================
+ * ゲーム開始・終了・マルチタッチ＆PC入力設定
+ * ============================================================================
+ */
+function startGame(mode) {
+  sound.unlock();
+  state.mode = mode;
+  state.running = true;
+  state.score = 0; state.combo = 0; state.comboTimer = 0;
+  state.timeLeft = mode === 'ochisabi' ? 60.0 : 90.0;
+  state.hate = 0; state.warnings = 0; state.warningCooldown = 0;
+  state.uoCount = 0; state.ochisabiBreaks = 0; state.moshHits = 0; state.currentRankIdx = 0;
+
+  state.section = mode === 'ochisabi' ? 'sabi' : 'a';
+  state.sectionTimer = 0;
+  state.sectionDuration = mode === 'ochisabi' ? 3.0 : 8.0;
+
+  state.posX = 0; state.posZ = 5.5; state.dashVX = 0; state.dashVZ = 0;
+  state.jumpY = 0; state.jumpVel = 0; state.isGrounded = true;
+  state.isLifted = false; state.liftHeight = 0;
+  state.uchiwaActive = false; state.otageiTimer = 0; state.circleTimer = 0; state.balrogTimer = 0;
+  state.cd = { balrog: 0, otagei: 0, mosh: 0, circle: 0 };
+  state.yaw = 0; state.pitch = 0.05;
+
+  staffs.forEach(s => {
+    s.group.visible = (mode === 'thrill');
+    s.group.position.set(s.baseX, 0, s.baseZ);
+  });
+
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('action-bar').style.display = 'flex';
+  document.getElementById('joystick-zone').style.display = state.showJoystick ? 'flex' : 'none';
+  document.getElementById('hud-time-card').style.display = (mode !== 'free') ? 'flex' : 'none';
+  document.getElementById('hud-hate-card').style.display = (mode === 'thrill') ? 'flex' : 'none';
+  document.getElementById('act-lift').classList.remove('active-toggle');
+  document.getElementById('act-uchiwa').classList.remove('active-toggle');
+  document.getElementById('staff-alert').style.display = 'none';
+  document.getElementById('screen-frame').className = '';
+  updateWarningUI();
+
+  sound.startBGM();
+}
+
+function endGame(ejected = false) {
+  if (!state.running) return;
+  state.running = false;
+  state.uoHolding = false;
+  state.joyX = 0; state.joyY = 0;
+  sound.stopBGM();
+
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('action-bar').style.display = 'none';
+  document.getElementById('joystick-zone').style.display = 'none';
+  document.getElementById('screen-frame').className = '';
+  document.getElementById('result-screen').style.display = 'flex';
+
+  const st = document.getElementById('res-status');
+  if (ejected) {
+    st.textContent = '🚨 警備員につまみ出されて出禁！！';
+    st.className = 'result-status ejected';
+  } else {
+    st.textContent = state.mode === 'ochisabi' ? '✨ 落ちサビ破壊チャレンジ完走！' : '🔥 合法厄介ライブ完全燃焼！';
+    st.className = 'result-status';
+  }
+
+  document.getElementById('res-title').textContent = RANKS[state.currentRankIdx].name;
+  document.getElementById('res-score').textContent = state.score.toLocaleString();
+  document.getElementById('res-ochisabi').textContent = state.ochisabiBreaks + ' 回';
+  document.getElementById('res-uo').textContent = state.uoCount + ' 本';
+  document.getElementById('res-mosh').textContent = state.moshHits + ' 人';
+}
+
+function setupControls() {
+  // iOS Safari / Android Chrome 向けオーディオ自動アンロック
+  const unlockOnce = () => { sound.unlock(); };
+  window.addEventListener('pointerdown', unlockOnce, { passive: true });
+  window.addEventListener('touchstart', unlockOnce, { passive: true });
+  window.addEventListener('keydown', unlockOnce, { passive: true });
+
+  document.getElementById('start-free').addEventListener('click', () => startGame('free'));
+  document.getElementById('start-thrill').addEventListener('click', () => startGame('thrill'));
+  document.getElementById('start-ochisabi').addEventListener('click', () => startGame('ochisabi'));
+  document.getElementById('btn-replay').addEventListener('click', () => startGame(state.mode));
+  document.getElementById('btn-to-title').addEventListener('click', () => {
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('title-screen').style.display = 'flex';
+  });
+  document.getElementById('btn-finish').addEventListener('click', () => endGame(false));
+
+  document.getElementById('btn-mute').addEventListener('click', (e) => {
+    e.currentTarget.textContent = sound.toggleMute() ? '🔇 OFF' : '🔊 ON';
+  });
+  document.getElementById('btn-gfx').addEventListener('click', () => {
+    state.highQuality = !state.highQuality;
+    applyGraphicsQuality();
+  });
+  document.getElementById('btn-joy').addEventListener('click', () => {
+    state.showJoystick = !state.showJoystick;
+    if (state.running) {
+      document.getElementById('joystick-zone').style.display = state.showJoystick ? 'flex' : 'none';
+    }
+  });
+
+  // --- マルチタッチ対応 アナログ仮想ジョイスティック ---
+  const joyZone = document.getElementById('joystick-zone');
+  const joyKnob = document.getElementById('joystick-knob');
+  let joyPointerId = null;
+  let joyCenterX = 0, joyCenterY = 0;
+  const maxJoyRadius = 38;
+
+  joyZone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (joyPointerId !== null) return;
+    joyPointerId = e.pointerId;
+    joyZone.setPointerCapture(e.pointerId);
+    const rect = joyZone.getBoundingClientRect();
+    joyCenterX = rect.left + rect.width / 2;
+    joyCenterY = rect.top + rect.height / 2;
+    updateJoystick(e.clientX, e.clientY);
+  });
+
+  joyZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.preventDefault();
+    updateJoystick(e.clientX, e.clientY);
+  });
+
+  const endJoystick = (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    joyPointerId = null;
+    state.joyX = 0; state.joyY = 0;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  };
+  joyZone.addEventListener('pointerup', endJoystick);
+  joyZone.addEventListener('pointercancel', endJoystick);
+
+  function updateJoystick(cx, cy) {
+    let dx = cx - joyCenterX;
+    let dy = cy - joyCenterY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxJoyRadius) {
+      dx = (dx / dist) * maxJoyRadius;
+      dy = (dy / dist) * maxJoyRadius;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    state.joyX = dx / maxJoyRadius;
+    state.joyY = dy / maxJoyRadius;
+  }
+
+  // --- マルチタッチ対応 視点回転（画面空きスペースのドラッグ） ---
+  const container = document.getElementById('canvas-container');
+  let lookPointerId = null, lastLookX = 0, lastLookY = 0;
+
+  container.addEventListener('pointerdown', (e) => {
+    if (lookPointerId !== null) return;
+    lookPointerId = e.pointerId;
+    container.setPointerCapture(e.pointerId);
+    lastLookX = e.clientX;
+    lastLookY = e.clientY;
+  });
+
+  container.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== lookPointerId) return;
+    const dx = e.clientX - lastLookX;
+    const dy = e.clientY - lastLookY;
+    state.yaw -= dx * 0.0045;
+    state.pitch = Math.max(-0.55, Math.min(0.75, state.pitch - dy * 0.0035));
+    lastLookX = e.clientX;
+    lastLookY = e.clientY;
+  });
+
+  const endLook = (e) => {
+    if (e.pointerId !== lookPointerId) return;
+    lookPointerId = null;
+  };
+  container.addEventListener('pointerup', endLook);
+  container.addEventListener('pointercancel', endLook);
+
+  // --- 10種アクションボタン（マルチタッチ独立ID対応） ---
+  const uoBtn = document.getElementById('act-uo');
+  let uoPointerId = null;
+  uoBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    uoPointerId = e.pointerId;
+    uoBtn.setPointerCapture(e.pointerId);
+    state.uoHolding = true; uoBtn.classList.add('pressed'); actUO();
+  });
+  const endUO = (e) => {
+    if (e.pointerId !== uoPointerId) return;
+    uoPointerId = null;
+    state.uoHolding = false; uoBtn.classList.remove('pressed');
+  };
+  uoBtn.addEventListener('pointerup', endUO);
+  uoBtn.addEventListener('pointercancel', endUO);
+
+  const bindBtn = (id, fn) => {
+    const el = document.getElementById(id);
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+  };
+  bindBtn('act-kougai', actKougai);
+  bindBtn('act-masai', actMasai);
+  bindBtn('act-call', actCall);
+  bindBtn('act-lift', actLift);
+  bindBtn('act-balrog', actBalrog);
+  bindBtn('act-otagei', actOtagei);
+  bindBtn('act-uchiwa', actUchiwa);
+  bindBtn('act-mosh', actMosh);
+  bindBtn('act-circle', actCircle);
+
+  // --- PCキーボード ---
+  window.addEventListener('keydown', (e) => {
+    if (!state.running) return;
+    const c = e.code; state.keys[c] = true;
+    if (c === 'Digit1' && !state.uoHolding) { state.uoHolding = true; uoBtn.classList.add('pressed'); actUO(); }
+    else if (c === 'Digit2' && !e.repeat) actKougai();
+    else if (c === 'Space') { e.preventDefault(); if (!e.repeat) actMasai(); }
+    else if (c === 'Digit3' && !e.repeat) actCall();
+    else if (c === 'Digit4' && !e.repeat) actLift();
+    else if (c === 'Digit5' && !e.repeat) actBalrog();
+    else if (c === 'Digit6' && !e.repeat) actOtagei();
+    else if (c === 'Digit7' && !e.repeat) actUchiwa();
+    else if (c === 'Digit8' && !e.repeat) actMosh();
+    else if (c === 'Digit9' && !e.repeat) actCircle();
+  });
+  window.addEventListener('keyup', (e) => {
+    state.keys[e.code] = false;
+    if (e.code === 'Digit1') { state.uoHolding = false; uoBtn.classList.remove('pressed'); }
+  });
+}
+
+/**
+ * ============================================================================
+ * メインループ
+ * ============================================================================
+ */
+let lastTime = performance.now(), screenFrame = 0;
+
+function updateScreen(t, beat) {
+  if (++screenFrame % (state.highQuality ? 2 : 4) !== 0) return;
+  const ctx = screenCtx, w = 512, h = 256;
+  ctx.fillStyle = state.section === 'ochisabi' ? '#040818' : '#09041c';
+  ctx.fillRect(0, 0, w, h);
+
+  if (state.section !== 'ochisabi') {
+    for (let i = 0; i < 24; i++) {
+      const val = (Math.sin(t * 7 + i * 0.6) * 0.5 + 0.5) * 110 + beat * 75;
+      ctx.fillStyle = `hsl(${(i * 15 + t * 90) % 360}, 100%, 55%)`;
+      ctx.fillRect(i * (w / 24) + 2, h - val, (w / 24) - 4, val);
+    }
+  }
+
+  ctx.save();
+  ctx.font = '900 42px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = state.section === 'ochisabi' ? '#80d8ff' : '#ffffff';
+  ctx.shadowColor = state.section === 'ochisabi' ? '#00b0ff' : '#ff00aa';
+  ctx.shadowBlur = 18;
+  const msg = state.balrogTimer > 0 ? '💥 BALROG MAXIMUM!! 💥' :
+              state.section === 'ochisabi' ? '✨ 落ちサビ（静寂タイム） ✨' :
+              state.section === 'lassabi' ? '🔥 LAST CHORUS!! 🔥' : '★ GOHOU LIVE 3D DX ★';
+  ctx.fillText(msg, w / 2, 120 + Math.sin(t * 8) * 5);
+  ctx.restore();
+  screenTexture.needsUpdate = true;
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const t = now * 0.001;
+  const beat = Math.pow(1 - ((t * (160 / 60)) % 1), 3);
+
+  updateScreen(t, beat);
+
+  const isOchi = state.section === 'ochisabi';
+  ambientLight.intensity = isOchi ? 0.25 : 0.85;
+  soloSpotLight.intensity = isOchi ? 3.6 : 0;
+  stageLights.forEach(l => { l.intensity = isOchi ? 0.1 : (state.section === 'lassabi' ? 2.4 : 1.5); });
+  laserBeams.forEach(b => {
+    b.mesh.visible = !isOchi && state.highQuality;
+    b.mesh.rotation.z = Math.sin(t * 2.0 + b.phase) * 0.55;
+    b.mesh.rotation.x = Math.cos(t * 1.4 + b.phase) * 0.25 + 0.25;
+  });
+
+  idols.forEach(idol => {
+    if (isOchi && !idol.isCenter) {
+      idol.group.position.y = 1.5;
+    } else {
+      const spd = isOchi ? 2.2 : (160 / 60) * Math.PI;
+      idol.group.position.y = 1.5 + Math.abs(Math.sin(t * spd + idol.phase)) * (isOchi ? 0.08 : 0.36);
+      idol.group.position.x = idol.baseX + Math.sin(t * (isOchi ? 0.8 : 2.3) + idol.phase) * (isOchi ? 0.2 : 0.6);
+      idol.lArm.rotation.z = 0.7 + Math.sin(t * (isOchi ? 3 : 9.5) + idol.phase) * 0.45;
+      idol.rArm.rotation.z = -0.7 - Math.sin(t * (isOchi ? 3 : 9.5) + idol.phase) * 0.45;
+    }
+  });
+
+  // ゲームプレイ中ロジック
+  if (state.running) {
+    updateSongSection(dt);
+    updateStaffs(dt, t);
+
+    // Q/E キーによる視点回転（PC向け補助）
+    if (state.keys['KeyQ']) state.yaw += 2.2 * dt;
+    if (state.keys['KeyE']) state.yaw -= 2.2 * dt;
+
+    // 360度カメラ基準の自由移動（WASD/矢印 + 仮想ジョイスティック）
+    let inputX = state.joyX;
+    let inputZ = state.joyY;
+    if (state.keys['KeyW'] || state.keys['ArrowUp']) inputZ -= 1;
+    if (state.keys['KeyS'] || state.keys['ArrowDown']) inputZ += 1;
+    if (state.keys['KeyA'] || state.keys['ArrowLeft']) inputX -= 1;
+    if (state.keys['KeyD'] || state.keys['ArrowRight']) inputX += 1;
+
+    const len = Math.hypot(inputX, inputZ);
+    if (len > 1) { inputX /= len; inputZ /= len; }
+
+    const moveSpeed = state.isLifted ? 2.8 : 5.4;
+    const sinY = Math.sin(state.yaw);
+    const cosY = Math.cos(state.yaw);
+    const worldVX = (inputX * cosY + inputZ * sinY) * moveSpeed + state.dashVX;
+    const worldVZ = (-inputX * sinY + inputZ * cosY) * moveSpeed + state.dashVZ;
+
+    state.posX = Math.max(VENUE_BOUNDS.minX, Math.min(VENUE_BOUNDS.maxX, state.posX + worldVX * dt));
+    state.posZ = Math.max(VENUE_BOUNDS.minZ, Math.min(VENUE_BOUNDS.maxZ, state.posZ + worldVZ * dt));
+    state.dashVX *= Math.pow(0.02, dt);
+    state.dashVZ *= Math.pow(0.02, dt);
+
+    // ジャンプ物理
+    if (!state.isGrounded) {
+      state.jumpY += state.jumpVel * dt;
+      state.jumpVel -= 26.0 * dt;
+      if (state.jumpY <= 0) { state.jumpY = 0; state.jumpVel = 0; state.isGrounded = true; state.lastLandTime = now; }
+    }
+    state.liftHeight += ((state.isLifted ? 1.5 : 0) - state.liftHeight) * Math.min(1, dt * 10);
+
+    if (state.uoHolding) {
+      state.uoSpinTimer = 0.25;
+      state.uoCrackAccum += dt;
+      if (state.uoCrackAccum >= 0.24) { state.uoCrackAccum = 0; actUO(); }
+    } else state.uoCrackAccum = 0;
+
+    if (state.uchiwaActive) {
+      state.uchiwaTick += dt;
+      if (state.uchiwaTick >= 1.1) {
+        state.uchiwaTick = 0;
+        addScore(90, 'うちわ妨害!', 4);
+        reactNearbyAudience('block', 1, 5.5);
+      }
+    }
+
+    if (state.circleTimer > 0) {
+      state.circleTimer = Math.max(0, state.circleTimer - dt);
+      circleGroup.visible = true;
+      circleGroup.position.set(state.posX, 0, state.posZ);
+      circleGroup.rotation.y += dt * 4.8;
+      circleMembers.forEach((m, idx) => {
+        m.mesh.position.y = Math.abs(Math.sin(t * 11 + idx)) * 0.55;
+      });
+      state.circleTick += dt;
+      if (state.circleTick >= 0.65) {
+        state.circleTick = 0;
+        addScore(140, 'サークル回転!', 5);
+      }
+    } else circleGroup.visible = false;
+
+    ['uoSpinTimer', 'kougaiTimer', 'balrogTimer', 'otageiTimer', 'moshTimer', 'shakeTime', 'warningCooldown'].forEach(k => {
+      if (state[k] > 0) state[k] = Math.max(0, state[k] - dt);
+    });
+    ['balrog', 'otagei', 'mosh', 'circle'].forEach(k => {
+      if (state.cd[k] > 0) state.cd[k] = Math.max(0, state.cd[k] - dt);
+      const btn = document.getElementById('act-' + k);
+      const ov = document.getElementById('cd-' + k);
+      if (state.cd[k] > 0) { btn.classList.add('on-cd'); ov.textContent = state.cd[k].toFixed(1); }
+      else btn.classList.remove('on-cd');
+    });
+
+    if (state.combo > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+    if (state.mode !== 'free') {
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) { state.timeLeft = 0; endGame(false); }
+      document.getElementById('hud-time').textContent = state.timeLeft.toFixed(1);
+    }
+
+    // HUD & バフ更新
+    document.getElementById('hud-score').textContent = state.score.toLocaleString();
+    document.getElementById('hud-rank').textContent = RANKS[state.currentRankIdx].name;
+    document.getElementById('hud-combo').textContent = state.combo;
+
+    const buffs = [];
+    if (state.posZ <= -2.5) buffs.push('🚧最前エリアx1.25');
+    if (state.isLifted) buffs.push('👑リフトx2');
+    if (state.uchiwaActive) buffs.push('🪧デカうちわ');
+    if (state.otageiTimer > 0) buffs.push('⚡高速オタ芸');
+    if (state.circleTimer > 0) buffs.push('🌀厄介サークル');
+    const buffEl = document.getElementById('active-buffs');
+    buffEl.style.display = buffs.length ? 'block' : 'none';
+    buffEl.textContent = buffs.join(' ｜ ');
+
+    drawMinimap();
+  }
+
+  // InstancedMesh 観客の一括更新（ソフト押し分け＋吹き飛び＋怯み）
+  for (let i = 0; i < audienceData.length; i++) {
+    const a = audienceData[i];
+    if (a.knocked > 0) {
+      a.knocked -= dt;
+      a.x += a.vx * dt;
+      a.z += a.vz * dt;
+      a.y = Math.max(0, a.y + a.vy * dt);
+      a.vy -= 18 * dt;
+      a.rotX += dt * 7;
+      if (a.knocked <= 0) {
+        a.x = a.baseX; a.y = 0; a.z = a.baseZ; a.rotX = 0; a.rotZ = 0;
+      }
+    } else {
+      // プレイヤーとのソフト衝突（歩くと観客が軽く避ける）
+      if (state.running) {
+        const dx = a.x - state.posX;
+        const dz = a.z - state.posZ;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.85 && d > 0.01) {
+          const push = (0.85 - d) * 3.5 * dt;
+          a.x += (dx / d) * push;
+          a.z += (dz / d) * push;
+        } else {
+          a.x += (a.baseX - a.x) * 2.0 * dt;
+          a.z += (a.baseZ - a.z) * 2.0 * dt;
+        }
+      }
+      if (a.dazzle > 0) {
+        a.dazzle = Math.max(0, a.dazzle - dt * 1.5);
+        a.rotZ = Math.sin(t * 34) * 0.16 * a.dazzle;
+      } else a.rotZ = 0;
+    }
+
+    // Body
+    dummyObj.position.set(a.x, a.y + 0.65, a.z);
+    dummyObj.rotation.set(a.rotX, 0, a.rotZ);
+    dummyObj.updateMatrix();
+    audBodyMesh.setMatrixAt(i, dummyObj.matrix);
+
+    // Head
+    dummyObj.position.set(a.x, a.y + 1.42, a.z);
+    dummyObj.updateMatrix();
+    audHeadMesh.setMatrixAt(i, dummyObj.matrix);
+
+    // Stick
+    const wave = Math.sin(t * (160 / 60) * Math.PI * 2 + a.phase);
+    dummyObj.position.set(a.x + 0.3, a.y + 1.45 + wave * (isOchi ? 0.05 : 0.16), a.z - 0.18);
+    dummyObj.rotation.set(wave * (isOchi ? 0.15 : 0.45) + a.rotX, 0, a.rotZ);
+    dummyObj.updateMatrix();
+    audStickMesh.setMatrixAt(i, dummyObj.matrix);
+  }
+  audBodyMesh.instanceMatrix.needsUpdate = true;
+  audHeadMesh.instanceMatrix.needsUpdate = true;
+  audStickMesh.instanceMatrix.needsUpdate = true;
+
+  // 吹き出し・衝撃波・パーティクル更新
+  for (let i = speechSprites.length - 1; i >= 0; i--) {
+    const s = speechSprites[i];
+    s.age += dt;
+    s.sp.position.y += dt * 0.65;
+    s.sp.material.opacity = Math.max(0, 1 - s.age / 1.35);
+    if (s.age > 1.35) { scene.remove(s.sp); s.tex.dispose(); s.sp.material.dispose(); speechSprites.splice(i, 1); }
+  }
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.age += dt;
+    sw.mesh.scale.setScalar(1 + sw.age * sw.speed);
+    sw.mesh.material.opacity = Math.max(0, 0.9 - sw.age * 1.8);
+    if (sw.age > 0.55) { scene.remove(sw.mesh); sw.mesh.geometry.dispose(); sw.mesh.material.dispose(); shockwaves.splice(i, 1); }
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.age += dt;
+    p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+    p.vy -= 14 * dt;
+    p.mesh.rotation.x += dt * 8; p.mesh.rotation.y += dt * 8;
+    if (p.age > 0.95) { scene.remove(p.mesh); particles.splice(i, 1); }
+  }
+
+  // カメラ＆シェイク＆オタ芸スウェイ
+  const sx = state.shakeTime > 0 ? (Math.random() - 0.5) * 0.22 : 0;
+  const sy = state.shakeTime > 0 ? (Math.random() - 0.5) * 0.22 : 0;
+  const otageiRoll = state.otageiTimer > 0 ? Math.sin(t * 14) * 0.08 : 0;
+  camera.position.set(state.posX + sx, state.baseEyeY + state.liftHeight + state.jumpY + sy, state.posZ);
+  camera.rotation.set(state.pitch, state.yaw, otageiRoll);
+
+  // バルログ光の柱
+  if (state.balrogTimer > 0) {
+    const fx = -Math.sin(state.yaw) * 1.2;
+    const fz = -Math.cos(state.yaw) * 1.2;
+    balrogPillar.position.set(state.posX + fx, 8, state.posZ + fz);
+    balrogPillar.material.opacity = (state.balrogTimer / 1.4) * 0.55;
+    balrogPillar.rotation.y += dt * 6;
+  } else balrogPillar.material.opacity = 0;
+
+  // 手元ペンライト切替
+  uchiwaMesh.visible = state.uchiwaActive;
+  normalStick.visible = false; uoGroup.visible = false; kougaiGroup.visible = false;
+  balrogGroup.visible = false; otageiGroup.visible = false;
+
+  if (state.balrogTimer > 0) {
+    balrogGroup.visible = true;
+    balrogGroup.position.y = Math.sin(t * 24) * 0.08;
+    playerLight.color.setHex(0xff7700); playerLight.intensity = 12;
+  } else if (state.kougaiTimer > 0) {
+    kougaiGroup.visible = true;
+    kougaiGroup.rotation.z = Math.sin(t * 26) * 0.16;
+    playerLight.color.setHex(0xffffff); playerLight.intensity = 11 * (state.kougaiTimer / 0.85);
+  } else if (state.otageiTimer > 0) {
+    otageiGroup.visible = true;
+    const { lBlade, rBlade } = otageiGroup.userData;
+    lBlade.rotation.z = Math.sin(t * 28) * 1.3;
+    rBlade.rotation.z = -Math.sin(t * 28) * 1.3;
+    lBlade.position.y = 0.1 + Math.cos(t * 28) * 0.25;
+    rBlade.position.y = 0.1 - Math.cos(t * 28) * 0.25;
+    playerLight.color.setHex(Math.sin(t * 20) > 0 ? 0xff00aa : 0x00f0ff);
+    playerLight.intensity = 5.5;
+    if (Math.random() < 0.3) spawnParticles(1, Math.random() > 0.5 ? 0xff00aa : 0x00f0ff, 3.5);
+  } else if (state.uoSpinTimer > 0) {
+    uoGroup.visible = true;
+    uoGroup.rotation.z += dt * 38;
+    playerLight.color.setHex(0xff6600); playerLight.intensity = 6.5;
+  } else {
+    normalStick.visible = true;
+    normalStick.rotation.x = Math.sin(t * (160 / 60) * Math.PI * 2) * 0.32;
+    playerLight.intensity = 0.25;
+  }
+
+  renderer.render(scene, camera);
+}
+
+window.onload = function () {
+  initThree();
+  setupControls();
+  animate();
+};
+</script>
+</body>
+</html>
