@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>合法厄介ライブ3D DX - PC & MOBILE EDITION</title>
+<title>合法厄介ライブ3D DX - ARENA &amp; STAND EDITION</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&family=Orbitron:wght@700;900&display=swap');
@@ -44,7 +44,7 @@
     height: 100%;
   }
 
-  /* フラッシュ（光害・バルログ・UO）オーバーレイ */
+  /* フラッシュオーバーレイ */
   #flash-overlay {
     position: fixed;
     inset: 0;
@@ -77,26 +77,69 @@
     to { box-shadow: inset 0 0 110px rgba(255, 0, 40, 0.9); }
   }
 
+  /* 跳びポ（跳びポイント）中央収束リングHUD */
+  #tobipo-hud {
+    position: fixed;
+    top: 46%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 8;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 180px;
+    height: 180px;
+  }
+  .tobipo-target-ring {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 4px solid #ffea00;
+    box-shadow: 0 0 22px #ffea00, inset 0 0 16px rgba(255, 234, 0, 0.45);
+  }
+  .tobipo-shrink-ring {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 5px solid #00ffcc;
+    box-shadow: 0 0 18px #00ffcc;
+    transform: scale(2.4);
+  }
+  .tobipo-text {
+    position: relative;
+    font-family: 'Orbitron', 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 900;
+    font-size: 1.65rem;
+    color: #fff;
+    text-shadow: 0 0 16px #ff00aa, 0 0 28px #ffea00, 3px 3px 0 #000;
+    text-align: center;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
   /* コール・ボーナス演出テキスト層 */
   #fx-layer {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 7;
+    z-index: 9;
     overflow: hidden;
   }
 
   .call-text {
     position: absolute;
     font-weight: 900;
-    font-size: clamp(1.35rem, 4.5vw, 3.3rem);
+    font-size: clamp(1.35rem, 4.5vw, 3.2rem);
     white-space: nowrap;
     text-shadow: 0 0 16px currentColor, 0 0 32px currentColor, 3px 3px 0 #000;
     transform: translate(-50%, -50%) scale(0.5);
     animation: callPop 1.1s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards;
   }
   .call-text.extreme {
-    font-size: clamp(1.7rem, 5.4vw, 4.0rem);
+    font-size: clamp(1.7rem, 5.4vw, 3.9rem);
     color: #ffea00;
     text-shadow: 0 0 25px #ff0055, 0 0 50px #ffea00, 4px 4px 0 #000;
   }
@@ -149,7 +192,7 @@
     gap: 5px;
     flex-wrap: wrap;
     align-items: stretch;
-    max-width: calc(100% - 115px);
+    max-width: calc(100% - 120px);
   }
 
   .hud-card {
@@ -187,7 +230,7 @@
   .combo-val { color: #ffeb3b; text-shadow: 0 0 10px #ff9800; }
   .time-val { color: #69f0ae; text-shadow: 0 0 10px #00e676; }
 
-  .section-bar-wrap { min-width: 120px; }
+  .section-bar-wrap { min-width: 118px; }
   .bar-bg {
     width: 100%;
     height: 6px;
@@ -213,7 +256,7 @@
   .y-card.active { background: #ffea00; border-color: #fff; box-shadow: 0 0 8px #ffea00; }
   .y-card.red { background: #ff1744; border-color: #fff; box-shadow: 0 0 10px #ff1744; }
 
-  /* 右上エリア（ミニマップ＋設定ボタン） */
+  /* 右上エリア */
   .hud-right-col {
     display: flex;
     flex-direction: column;
@@ -242,6 +285,7 @@
     white-space: nowrap;
   }
   .mini-btn:hover { background: rgba(0, 240, 255, 0.25); border-color: #00f0ff; }
+  .mini-btn.cam-tps { border-color: #ffea00; color: #ffea00; background: rgba(60, 40, 0, 0.78); }
   .mini-btn.end-btn { border-color: #ff4081; color: #ff80ab; }
 
   #minimap-wrap {
@@ -387,6 +431,16 @@
     box-shadow: 0 0 16px #ff00cc, inset 0 0 10px rgba(255, 255, 255, 0.5);
     filter: brightness(1.2);
   }
+  .act-btn.tobipo-ready {
+    background: linear-gradient(135deg, #ffea00, #ff00aa) !important;
+    border-color: #fff !important;
+    box-shadow: 0 0 26px #ffea00, inset 0 0 12px #fff !important;
+    animation: tobipoPulse 0.18s infinite alternate;
+  }
+  @keyframes tobipoPulse {
+    from { transform: scale(1.0); }
+    to { transform: scale(1.07); }
+  }
   .act-btn.on-cd {
     filter: grayscale(0.75) brightness(0.6);
     cursor: not-allowed;
@@ -438,7 +492,7 @@
     white-space: nowrap;
   }
 
-  /* 外部音楽シンクロパネル（HUD下部折りたたみ） */
+  /* 外部音楽シンクロパネル */
   #sync-panel {
     align-self: flex-end;
     background: rgba(10, 14, 34, 0.92);
@@ -451,7 +505,7 @@
     display: none;
     flex-direction: column;
     gap: 6px;
-    width: min(94vw, 340px);
+    width: min(94vw, 350px);
   }
   .sync-row {
     display: flex;
@@ -488,6 +542,12 @@
     border-color: #fff;
     flex: 2;
   }
+  .sync-btn.tobipo-manual {
+    background: linear-gradient(135deg, #ffea00, #ff6a00);
+    color: #1a0600;
+    border-color: #fff;
+    width: 100%;
+  }
   .sync-btn.active {
     background: linear-gradient(135deg, #ff00aa, #ff6a00);
     border-color: #ffea00;
@@ -499,10 +559,7 @@
   }
 
   /* MIX選択ドロワーモーダル */
-  #mix-drawer {
-    display: none;
-    z-index: 25;
-  }
+  #mix-drawer { display: none; z-index: 25; }
   .mix-tabs {
     display: flex;
     gap: 5px;
@@ -771,6 +828,14 @@
   <div id="canvas-container"></div>
   <div id="flash-overlay"></div>
   <div id="screen-frame"></div>
+
+  <!-- 跳びポ収束リングHUD -->
+  <div id="tobipo-hud">
+    <div class="tobipo-target-ring"></div>
+    <div class="tobipo-shrink-ring" id="tobipo-ring"></div>
+    <div class="tobipo-text" id="tobipo-text">3</div>
+  </div>
+
   <div id="fx-layer"></div>
 
   <!-- 上部HUD -->
@@ -808,11 +873,13 @@
 
       <div class="hud-right-col">
         <div class="hud-controls">
+          <button class="mini-btn" id="btn-seat-mode" style="border-color:#ffea00; color:#ffea00;">🏟️ 1Fアリーナ</button>
+          <button class="mini-btn" id="btn-cam-mode">👁️ 1人称</button>
           <button class="mini-btn" id="btn-mix-open">📜 MIX</button>
           <button class="mini-btn" id="btn-sync-toggle">🎧 シンクロ</button>
           <button class="mini-btn" id="btn-audio-mode">🎵 内蔵BGM</button>
           <button class="mini-btn" id="btn-joy">🕹️</button>
-          <button class="mini-btn" id="btn-gfx">✨</button>
+          <button class="mini-btn" id="btn-gfx">✨ 高画質</button>
           <button class="mini-btn end-btn" id="btn-finish">🏁</button>
         </div>
         <div id="sync-panel">
@@ -827,10 +894,13 @@
           </div>
           <div class="sync-row">
             <button class="sync-btn active" id="btn-sec-auto">AUTO</button>
-            <button class="sync-btn" id="btn-sec-a">Aメロ</button>
+            <button class="sync-btn" id="btn-sec-a">A/Bメロ</button>
             <button class="sync-btn" id="btn-sec-sabi">サビx1.5</button>
             <button class="sync-btn ochi" id="btn-sec-ochi">✨落ちサビx3</button>
             <button class="sync-btn" id="btn-sec-las">ラスサビx2</button>
+          </div>
+          <div class="sync-row">
+            <button class="sync-btn tobipo-manual" id="btn-tobipo-manual">⚡ 跳びポ手動発動 (P)</button>
           </div>
         </div>
         <div id="minimap-wrap" title="会場レーダー">
@@ -846,7 +916,7 @@
     </div>
   </div>
 
-  <!-- 左下アナログ仮想ジョイスティック（スマホ自動表示・PC切替可） -->
+  <!-- 左下アナログ仮想ジョイスティック -->
   <div id="joystick-zone">
     <div id="joystick-base">
       <div id="joystick-knob"></div>
@@ -863,7 +933,7 @@
         <span class="emoji">🦚</span><span class="label">光害孔雀</span><span class="key-hint">KEY: 2</span>
       </button>
       <button class="act-btn b-masai" id="act-masai">
-        <span class="emoji">🦘</span><span class="label">マサイ跳躍</span><span class="key-hint">SPACE</span>
+        <span class="emoji">🦘</span><span class="label" id="masai-label">マサイ跳躍</span><span class="key-hint">SPACE</span>
       </button>
       <button class="act-btn b-call" id="act-call">
         <span class="emoji">📣</span>
@@ -895,7 +965,7 @@
       </button>
     </div>
     <div class="controls-hint">
-      🖱️ ドラッグ/Q・E視点 ｜ ⌨️ WASD移動 ｜ 📣 3:MIX発動 / M:MIX選択 / Z・X切替 ｜ 🎧 T:TAP TEMPO / B:即落ちサビ
+      🖱️ ドラッグ/Q・E視点 ｜ ⌨️ WASD移動 ｜ 🏟️ G:席移動 ｜ 👁️ V/C視点切替 ｜ ⚡ P:跳びポ ｜ 📣 3:MIX / M:選択 ｜ 🎧 T:TAP / B:即落ちサビ
     </div>
   </div>
 
@@ -925,10 +995,15 @@
   <div class="modal-screen" id="title-screen">
     <div class="modal-card">
       <h1 class="game-title">合法厄介ライブ3D DX</h1>
-      <div class="game-subtitle">MIX 18種 &amp; 外部BGM完全シンクロ EDITION</div>
+      <div class="game-subtitle">ARENA &amp; STAND EDITION — 1F/2F/3F &amp; FPS/TPS &amp; 跳びポ &amp; MIX18種</div>
       <div class="desc-box">
-        <b>全18種のMIX（幼児・田んぼ・混沌・ガチ恋・二郎など）</b>と<b>外部BGM裏再生シンクロ</b>を搭載！<br>
-        Spotify / YouTube 等で好きな曲を流しながら、<b>TAP TEMPO</b>でBPMを合わせ、推し曲の落ちサビで<b>✨落ちサビボタン</b>を押してMIXを叩き込め！
+        <b>🏟️ アリーナ(1F) / 🪑 スタンド2F / 🦅 天空席3F</b>を自由に選んで暴れられる！<br>
+        1人称/3人称視点切替、跳びポタイミングジャンプ、全10種アクション、全18種MIX、外部BGM完全シンクロ搭載！
+      </div>
+      <div class="audio-mode-bar" id="title-seat-bar" style="margin-bottom:8px;">
+        <button class="audio-opt active" data-seat="arena">🏟️ アリーナ(1F)</button>
+        <button class="audio-opt" data-seat="stand2">🪑 スタンド2F</button>
+        <button class="audio-opt" data-seat="stand3">🦅 天空席3F</button>
       </div>
       <div class="audio-mode-bar" id="title-audio-bar">
         <button class="audio-opt active" data-amode="builtin">🎵 内蔵BGM+SE</button>
@@ -936,12 +1011,12 @@
         <button class="audio-opt" data-amode="external_silent">🔇 外部BGM(無音)</button>
       </div>
       <div style="font-size:0.68rem; color:#ffcc80; margin-bottom:10px;">
-        ※スマホで裏の音楽アプリが止まる場合は「🔇 外部BGM(無音)」を推奨（AudioContextを起動しません）
+        ※スマホで裏の音楽アプリ（Spotify/YouTube等）が止まる場合は「🔇 外部BGM(無音)」を推奨
       </div>
       <div class="mode-grid">
         <button class="mode-btn free" id="start-free">
           <div class="mode-title">🌟 合法フリースタイル</div>
-          <div class="mode-desc">監視なし・時間無制限。広い客席を自由に移動して全10種の技を試し放題！</div>
+          <div class="mode-desc">監視なし・時間無制限。1人称/3人称を切り替えながら全10種の技＆跳びポを試し放題！</div>
         </button>
         <button class="mode-btn thrill" id="start-thrill">
           <div class="mode-title">🚨 スリル現場 (90秒)</div>
@@ -949,7 +1024,7 @@
         </button>
         <button class="mode-btn ochisabi" id="start-ochisabi">
           <div class="mode-title">✨ 落ちサビ破壊 (60秒)</div>
-          <div class="mode-desc">次々訪れる落ちサビの静寂を完璧に破壊し続けるハイスコアアタック！</div>
+          <div class="mode-desc">次々訪れる落ちサビと跳びポを完璧に決め続けるハイスコアアタック！</div>
         </button>
       </div>
     </div>
@@ -964,9 +1039,9 @@
 
       <div class="result-grid">
         <div class="res-item"><div class="r-label">最終厄介スコア</div><div class="r-val" id="res-score">0</div></div>
+        <div class="res-item"><div class="r-label">最大コンボ</div><div class="r-val" id="res-maxcombo">0</div></div>
+        <div class="res-item"><div class="r-label">🌟 神跳びポ回数</div><div class="r-val" id="res-tobipo">0 回</div></div>
         <div class="res-item"><div class="r-label">落ちサビ破壊回数</div><div class="r-val" id="res-ochisabi">0 回</div></div>
-        <div class="res-item"><div class="r-label">消費UO本数</div><div class="r-val" id="res-uo">0 本</div></div>
-        <div class="res-item"><div class="r-label">吹き飛ばした観客</div><div class="r-val" id="res-mosh">0 人</div></div>
       </div>
 
       <div>
@@ -1017,7 +1092,7 @@ class SoundEngine {
   }
 
   setBPM(newBpm) {
-    this.bpm = Math.max(60, Math.min(240, Math.round(newBpm)));
+    this.bpm = Math.max(80, Math.min(240, Math.round(newBpm)));
     if (this.isPlayingBGM) {
       this.stopBGM();
       this.startBGM();
@@ -1066,12 +1141,11 @@ class SoundEngine {
     }
     const now = this.ctx.currentTime;
     const s = this.step;
-    const sec = state.section; // 'a' | 'b' | 'sabi' | 'ochisabi' | 'lassabi'
-    const bassNotes = [174.61, 196.00, 164.81, 220.00]; // F, G, Em, Am
+    const sec = state.section;
+    const bassNotes = [174.61, 196.00, 164.81, 220.00];
     const chordIdx = Math.floor(s / 8) % 4;
 
     if (sec === 'ochisabi') {
-      // 落ちサビ：静かなピアノ風パッドソロ
       if (s % 8 === 0) {
         this.playSynth(bassNotes[chordIdx] * 2, 'sine', now, 0.65, 0.14);
         this.playSynth(bassNotes[chordIdx] * 2.5, 'triangle', now, 0.6, 0.08);
@@ -1188,6 +1262,21 @@ class SoundEngine {
     osc.start(now); osc.stop(now + 0.26);
   }
 
+  playGodTobipo() {
+    if (!this.canPlaySE()) return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      this.playSynth(f, 'triangle', now + i * 0.035, 0.35, 0.22);
+    });
+    this.playKick(now, 0.65);
+  }
+
+  playTobipoCount(high = false) {
+    if (!this.canPlaySE()) return;
+    const now = this.ctx.currentTime;
+    this.playSynth(high ? 1174.66 : 880, 'sine', now, 0.08, 0.2);
+  }
+
   playCall(isOchisabi, pitchBoost = 1.0) {
     if (!this.canPlaySE()) return;
     const now = this.ctx.currentTime;
@@ -1233,10 +1322,10 @@ const sound = new SoundEngine();
  * ============================================================================
  */
 const MIX_LIST = [
-  { id: 'ietiger', name: 'イェッタイガー（家虎）', short: '家虎', cat: 'royal', color: '#ffea00',
-    phrases: ['あーっ！', 'イェッタイガー！', 'ファイボ！ワイパー！'],
+  { id: 'ietiger', name: '家虎（イエッタイガー）', short: '家虎', cat: 'royal', color: '#ffea00',
+    phrases: ['あーっ！', 'イエッタイガー！', 'ファイボ！ワイパー！'],
     reactions: ['家虎やめろ！', '落ちサビだぞ！', '出禁にしろ！'] },
-  { id: 'standard', name: 'スタンダードMIX（英語）', short: '英語MIX', cat: 'royal', color: '#ff5252',
+  { id: 'standard', name: '英語MIX（スタンダード）', short: '英語MIX', cat: 'royal', color: '#ff5252',
     phrases: ['タイガー！', 'ファイヤー！', 'サイバー！', 'ファイバー！', 'ダイバー！', 'バイバー！', 'ジャージャー！'],
     reactions: ['王道きた！', '声デカすぎ！', '熱い！'] },
   { id: 'japanese', name: '日本語MIX（虎火）', short: '日本語MIX', cat: 'royal', color: '#ff9100',
@@ -1246,55 +1335,55 @@ const MIX_LIST = [
     phrases: ['チャペ！', 'アペ！', 'カラ！', 'キナ！', 'ララ！', 'トゥスケ！', 'ミョーホントゥスケ！'],
     reactions: ['チャペ虎！', 'トゥスケ！', '3番きたー！'] },
   { id: 'chaos', name: '混沌MIX（ワールドカオス）', short: '混沌MIX', cat: 'chaos', color: '#e040fb',
-    phrases: ['ワ！ワ！ワ！ワ！', 'ワ！ワ！ワールドカオス！', '諸行！木暮！', '時雨！神楽！', '金剛山！翔烈山！'],
+    phrases: ['ワ！ワ！ワ！ワ！', 'ワ！ワ！ワールドカオス！', '諸行！木暮！', '時雨！神楽！', '金剛山！翔襲叉！'],
     reactions: ['意味わからん！', '混沌きた！', 'カオスすぎ！'] },
-  { id: 'revchaos', name: '逆打ち混沌MIX', short: '逆混沌', cat: 'chaos', color: '#aa00ff',
-    phrases: ['翔烈山！金剛山！', '神楽！時雨！', '木暮！諸行！', 'ワールドカオス！'],
+  { id: 'revchaos', name: '逆混沌MIX', short: '逆混沌', cat: 'chaos', color: '#aa00ff',
+    phrases: ['黒雲！無常！', '世界混沌！', '瓦！瓦！瓦！', '瓦！瓦！瓦！'],
     reactions: ['逆から打つな！', '玄人すぎる！', '頭バグる！'] },
   { id: 'tanbo', name: '田んぼMIX（農業）', short: '田んぼMIX', cat: 'chaos', color: '#76ff03',
-    phrases: ['タ！タ！タ！タ！', '田んぼの様子がおかしい！', 'イネ！コメ！モミ！ヌカ！', '田植え！稲刈り！脱穀！'],
+    phrases: ['田んぼの様子がおかしいぞ！', 'あぜ道！用水路！', 'トラクター！コンバイン！', '豊作！！'],
     reactions: ['農繁期かよ！', '水入れろ！', '実り豊か草'] },
   { id: 'baby', name: '幼児MIX（ばぶばぶ）', short: '幼児MIX', cat: 'chaos', color: '#ff80ab',
-    phrases: ['あ〜ばぶばぶばぶ！', 'まんま！だっこ！ねんね！', 'あんぱん！しょくぱん！', 'かれーぱん！ばぶぅ！'],
+    phrases: ['ばぶばぶ！まんま！', 'おむつ！よちよち！', 'アンパンマン！', 'ミルクおかわり！'],
     reactions: ['オムツ替えろ！', 'バブ帰れ！', '保育園行け！'] },
+  { id: 'space', name: '宇宙MIX', short: '宇宙MIX', cat: 'chaos', color: '#7c4dff',
+    phrases: ['ビッグバン！', '超新星爆発！', 'ブラックホール！', 'ワームホール！', 'アンドロメダ銀河！'],
+    reactions: ['規模デカすぎ！', '理科の授業か！', '吸い込まれる！'] },
+  { id: 'jiro', name: '二郎MIX（ラーメン）', short: '二郎MIX', cat: 'chaos', color: '#ffff00',
+    phrases: ['ヤサイ！ニンニク！', 'アブラ！カラメ！', 'マシマシ！', '天地返し！！'],
+    reactions: ['ニンニク臭い！', 'マシマシ草', '腹減ってきた！'] },
+  { id: 'cancel', name: 'キャンセル家虎', short: 'キャンセル家虎', cat: 'chaos', color: '#ff1744',
+    phrases: ['イエッ……', '（無音）……', 'タイガー！！'],
+    reactions: ['フェイント草', '結局打つんかい！', '一番タチ悪い！'] },
   { id: 'gachikoi', name: 'ガチ恋口上', short: 'ガチ恋口上', cat: 'kojo', color: '#ff4081',
-    phrases: ['言いたいことがあるんだよ！', 'やっぱり推しがかわいいよ！', '好き好き大好きやっぱ好き！', 'やっと見つけたお姫様！', '世界で一番愛してる！', 'ア・イ・シ・テ・ル！'],
+    phrases: ['言いたいことがあるんだよ！', 'やっぱり推しはかわいいよ！', 'すきすき大好きやっぱ好き！', 'やっと見つけたお姫様！', '世界で一番愛してる！', 'ア・イ・シ・テ・ル！'],
     reactions: ['俺もー！', '愛してる！', '泣けるわ！'] },
   { id: 'kahen3', name: '可変3連MIX', short: '可変3連', cat: 'kojo', color: '#00ffcc',
-    phrases: ['人造ファイヤファイボワイパー！', 'タイガータイガータタタタタイガー！', 'チャペアペカラキナ！', 'ミョーホントゥスケ👏ワイパー！', '人造繊維イェッタイガー！'],
+    phrases: ['人造ファイヤファイボワイパー！', 'タイガータイガータタタタタイガー！', 'チャペアペカラキナ！', 'ミョーホントゥスケ👏ワイパー！'],
     reactions: ['息継ぎどこ！？', '滑舌すご！', '可変3連きた！'] },
-  { id: 'myohon', name: 'ミョーホントゥスケ広場', short: '広場MIX', cat: 'kojo', color: '#40c4ff',
-    phrases: ['ミョーホントゥスケ！', '化繊飛除去！', 'ジャージャー！', 'ファイボ！ワイパー！'],
+  { id: 'myohon', name: '広場MIX', short: '広場MIX', cat: 'kojo', color: '#40c4ff',
+    phrases: ['虎火発動始動！', 'チャペアペカラキナ！', 'ミョーホントゥスケ広場！'],
     reactions: ['広場始まった！', 'イントロ長っ！', '飛びすぎ！'] },
-  { id: 'encho', name: '園長MIX（ファボワ）', short: '園長MIX', cat: 'kojo', color: '#ffd740',
-    phrases: ['ファイボ！ワイパー！', 'ファーマー！ジャスパー！', 'ホワイパー！クーパー！', 'イエスクレイパー！'],
-    reactions: ['園長きた！', '語感良すぎ！', 'ファボワ！'] },
+  { id: 'encho', name: '園長MIX', short: '園長MIX', cat: 'kojo', color: '#ffd740',
+    phrases: ['ファイボー！ワイパー！', 'ワシワシ！ジャージャー！', '園長先生！！'],
+    reactions: ['園長きた！', '語感良すぎ！', '園長先生草'] },
   { id: 'bismarck', name: 'ビスマルク口上', short: 'ビスマルク', cat: 'kojo', color: '#69f0ae',
     phrases: ['高まるよ！高まるよ！', '高まる低まるビスマルク！', 'シジマール！アルシンド！', 'カズダンス！ニーハイオーハイ！'],
     reactions: ['サッカーかよ！', '世代バレるぞ！', 'カズダンス草'] },
-  { id: 'space', name: '宇宙MIX（惑星）', short: '宇宙MIX', cat: 'chaos', color: '#7c4dff',
-    phrases: ['水星！金星！地球！火星！', '木星！土星！', '天王星！海王星！', '冥王星！ブラックホール！'],
-    reactions: ['規模デカすぎ！', '理科の授業か！', '吸い込まれる！'] },
-  { id: 'jiro', name: '二郎MIX（ラーメンコール）', short: '二郎MIX', cat: 'chaos', color: '#ffff00',
-    phrases: ['ヤサイ！ニンニク！', 'アブラ！カラメ！', 'マシマシ！全マシ！', '天地返し！！'],
-    reactions: ['ニンニク臭い！', 'マシマシ草', '腹減ってきた！'] },
-  { id: 'spanish', name: 'スペイン語MIX（バモス）', short: 'スペイン語', cat: 'global', color: '#ff6e40',
-    phrases: ['バモス！ティグレ！', 'フェゴ！シベル！', 'フィブラ！ブゾ！', 'ビブラル！ヘルセイ！'],
-    reactions: ['情熱的すぎ！', 'バモス！', 'ラテン系かよ！'] },
-  { id: 'german', name: 'ドイツ語MIX（ゲーエン）', short: 'ドイツ語', cat: 'global', color: '#ffab40',
-    phrases: ['ゲーエン！ティーガー！', 'フォイヤー！クンスト！', 'フィーバー！タウハー！', 'シュヴィングング！ヒェミーファーザー！'],
-    reactions: ['発音むず！', '強そう！', '噛まずに言えた！'] },
-  { id: 'cancel', name: 'キャンセル家虎（フェイント）', short: 'キャンセル家虎', cat: 'chaos', color: '#ff1744',
-    phrases: ['あ〜〜〜……', '（溜め）……と見せかけて', 'イェッタイガー！！'],
-    reactions: ['フェイント草', '結局打つんかい！', '一番タチ悪い！'] }
+  { id: 'spanish', name: 'スペイン語MIX', short: 'スペイン語', cat: 'global', color: '#ff6e40',
+    phrases: ['バーモス！ティグレ！', 'フェゴ！シベル！', 'フィブラ！ブソ！', 'ビブラル！ヘルセイ！'],
+    reactions: ['情熱的すぎ！', 'バーモス！', 'ラテン系かよ！'] },
+  { id: 'german', name: 'ドイツ語MIX', short: 'ドイツ語', cat: 'global', color: '#ffab40',
+    phrases: ['ゲーエン・ヴィア！ティーガー！', 'フォイヤー！クンスト！', 'フィーバー！タウヒャー！', 'シュヴィングング！ケミー！'],
+    reactions: ['発音むず！', '強そう！', '噛まずに言えた！'] }
 ];
 
 const RANKS = [
   { score: 0, name: '一般ファン' },
-  { score: 2500, name: '現場常連' },
-  { score: 7000, name: '注意対象' },
-  { score: 15000, name: '厄介認定' },
-  { score: 28000, name: '出禁予備軍' },
+  { score: 2500, name: '最前管理見習い' },
+  { score: 7000, name: '現場の要注意人物' },
+  { score: 15000, name: '厄介四天王' },
+  { score: 28000, name: '出禁候補生' },
   { score: 50000, name: '伝説の全通厄介神' }
 ];
 
@@ -1302,7 +1391,9 @@ const AUDIENCE_REACTIONS = {
   light: ['眩しい！', '目がぁ！', '光害やめろ！', '神！'],
   block: ['見えない！', '下げろ！', '邪魔だぞ！', '出禁にしろ！'],
   noise: ['落ちサビだぞ！', '空気読め！', '出禁にしろ！', '静かにしろ！'],
-  mosh: ['うわぁぁ！', '押すな！', '危ない！', '退場しろ！']
+  mosh: ['うわぁぁ！', '押すな！', '危ない！', '退場しろ！'],
+  early: ['早えよ！', 'フライング草', '早漏マサイ！', 'まだだぞ！'],
+  stand: ['2階から眩しいぞ！', '手すり乗り出すな！', '落ちるぞ！', '天空から家虎すな！', 'アリーナまで光が届いてる！']
 };
 
 const VENUE_BOUNDS = { minX: -9.8, maxX: 9.8, minZ: -5.2, maxZ: 10.2 };
@@ -1310,6 +1401,8 @@ const VENUE_BOUNDS = { minX: -9.8, maxX: 9.8, minZ: -5.2, maxZ: 10.2 };
 const state = {
   running: false,
   mode: 'free',
+  seat: 'arena', // 'arena' | 'stand2' | 'stand3'
+  cameraMode: 'fps', // 'fps' | 'tps'
   audioMode: 'builtin',
   bpm: 160,
   sectionManual: false,
@@ -1317,13 +1410,17 @@ const state = {
 
   selectedMixId: 'ietiger',
   randomMix: false,
-  activeMix: null, // { mix, index, timer }
+  activeMix: null,
+  ledMixText: '',
+  ledMixColor: '#ff00aa',
+  ledMixTimer: 0,
 
   highQuality: !isTouchDevice,
   showJoystick: isTouchDevice,
 
   score: 0,
   combo: 0,
+  maxCombo: 0,
   comboTimer: 0,
   timeLeft: 90.0,
   hate: 0,
@@ -1333,16 +1430,29 @@ const state = {
   uoCount: 0,
   ochisabiBreaks: 0,
   moshHits: 0,
+  godTobipoCount: 0,
   currentRankIdx: 0,
 
-  // 楽曲セクション: 'a' -> 'b' -> 'sabi' -> 'ochisabi' -> 'lassabi'
   section: 'a',
   sectionTimer: 0,
   sectionDuration: 8,
 
+  // 跳びポ状態
+  tobipo: {
+    active: false,
+    timer: 0,
+    maxTime: 1.8,
+    judged: false,
+    lastCountBeep: 4,
+    nextAutoTimer: 7.0,
+    crowdJumpTimer: 0
+  },
+  godJumpTimer: 0,
+
   // プレイヤー位置・物理
   posX: 0,
   posZ: 5.5,
+  floorY: 0,
   dashVX: 0,
   dashVZ: 0,
   baseEyeY: 1.65,
@@ -1380,7 +1490,7 @@ const state = {
 
 /**
  * ============================================================================
- * Three.js シーン構築（InstancedMesh による130人観客最適化）
+ * Three.js シーン構築（FPS/TPSアバター＋InstancedMesh観客130人）
  * ============================================================================
  */
 let scene, camera, renderer;
@@ -1388,23 +1498,25 @@ let ambientLight, soloSpotLight, playerLight;
 let stageLights = [], laserBeams = [], idols = [];
 let screenCtx, screenTexture;
 let handGroup, normalStick, uoGroup, uoRing, kougaiGroup, balrogGroup, otageiGroup, uchiwaMesh;
+let playerAvatarGroup, avatarLArm, avatarRArm, avatarBody, liftBuddiesGroup, godAuraGroup;
+let avatarUO, avatarKougai, avatarBalrog, avatarUchiwa;
 let staffs = [];
 let circleGroup, circleMembers = [];
 let particles = [], shockwaves = [], speechSprites = [];
 let balrogPillar;
 
-// InstancedMesh 観客データ
 let audBodyMesh, audHeadMesh, audStickMesh;
 const audienceData = [];
 const dummyObj = new THREE.Object3D();
+const tpsCamTarget = new THREE.Vector3();
 
 function initThree() {
   const container = document.getElementById('canvas-container');
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x040410);
-  scene.fog = new THREE.FogExp2(0x060618, 0.026);
+  scene.fog = new THREE.FogExp2(0x060618, 0.017);
 
-  camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 140);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
 
@@ -1422,12 +1534,13 @@ function initThree() {
   scene.add(soloSpotLight);
 
   playerLight = new THREE.PointLight(0xff7700, 0, 22);
-  camera.add(playerLight);
+  scene.add(playerLight);
 
   buildVenue();
   buildStageAndIdols();
   buildInstancedAudience();
   buildPlayerHands();
+  buildPlayerAvatarTPS();
   buildStaffs();
   buildYakkaiCircle();
   buildBalrogPillar();
@@ -1447,27 +1560,26 @@ function applyGraphicsQuality() {
 }
 
 function buildVenue() {
+  // 1F アリーナフロア
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(42, 46),
+    new THREE.PlaneGeometry(52, 56),
     new THREE.MeshStandardMaterial({ color: 0x0e0e1c, roughness: 0.65, metalness: 0.25 })
   );
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
-  const grid = new THREE.GridHelper(38, 38, 0x252560, 0x12122c);
+  const grid = new THREE.GridHelper(48, 48, 0x252560, 0x12122c);
   grid.position.y = 0.01;
   scene.add(grid);
 
-  // 最前エリア床マーカー（z = -5.5 〜 -2.5）
   const frontZone = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 3.0),
-    new THREE.MeshBasicMaterial({ color: 0xff00aa, transparent: true, opacity: 0.12, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xff00aa, transparent: true, opacity: 0.14, side: THREE.DoubleSide })
   );
   frontZone.rotation.x = -Math.PI / 2;
   frontZone.position.set(0, 0.02, -4.1);
   scene.add(frontZone);
 
-  // 光る最前柵
   const fenceMat = new THREE.MeshStandardMaterial({ color: 0x99aacc, metalness: 0.8, roughness: 0.25 });
   const glowBar = new THREE.Mesh(new THREE.BoxGeometry(20.2, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xff00aa }));
   glowBar.position.set(0, 1.18, -5.8);
@@ -1477,6 +1589,82 @@ function buildVenue() {
     post.position.set(x, 0.57, -5.8);
     scene.add(post);
   }
+
+  // コの字型スタンド構築ヘルパー（2F・3F）
+  const buildStandTier = (innerEdge, steps, stepDepth, baseY, stepH, railColor, labelText) => {
+    const tierMat = new THREE.MeshStandardMaterial({ color: 0x171a30, roughness: 0.72, metalness: 0.2 });
+    const aisleLightMat = new THREE.MeshBasicMaterial({ color: railColor });
+
+    // 段差（後方＋左右サイド）
+    for (let s = 0; s < steps; s++) {
+      const y = baseY + s * stepH;
+      const h = y;
+      const d = stepDepth;
+      const outer = innerEdge + (s + 1) * d;
+      const mid = innerEdge + (s + 0.5) * d;
+
+      // 後方スタンド
+      const backW = outer * 2;
+      const backMesh = new THREE.Mesh(new THREE.BoxGeometry(backW, h, d), tierMat);
+      backMesh.position.set(0, h / 2, mid);
+      scene.add(backMesh);
+
+      // 左右サイドスタンド（Z: -5.8 〜 innerEdge + s*d）
+      const sideLen = (innerEdge + s * d) - (-5.8);
+      const sideCenterZ = -5.8 + sideLen / 2;
+      const leftMesh = new THREE.Mesh(new THREE.BoxGeometry(d, h, sideLen), tierMat);
+      leftMesh.position.set(-mid, h / 2, sideCenterZ);
+      scene.add(leftMesh);
+
+      const rightMesh = new THREE.Mesh(new THREE.BoxGeometry(d, h, sideLen), tierMat);
+      rightMesh.position.set(mid, h / 2, sideCenterZ);
+      scene.add(rightMesh);
+
+      // 通路ネオンライン
+      if (s === 0 || s === steps - 1) {
+        const lineBack = new THREE.Mesh(new THREE.BoxGeometry(backW, 0.05, 0.06), aisleLightMat);
+        lineBack.position.set(0, y + 0.03, innerEdge + s * d + 0.04);
+        scene.add(lineBack);
+      }
+    }
+
+    // 最前列の手すり柵（コの字）
+    const railY = baseY + 1.05;
+    const railMat = new THREE.MeshBasicMaterial({ color: railColor });
+    const railBack = new THREE.Mesh(new THREE.BoxGeometry(innerEdge * 2, 0.08, 0.08), railMat);
+    railBack.position.set(0, railY, innerEdge);
+    scene.add(railBack);
+
+    const sideRailLen = innerEdge - (-5.8);
+    const sideRailZ = -5.8 + sideRailLen / 2;
+    const railLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, sideRailLen), railMat);
+    railLeft.position.set(-innerEdge, railY, sideRailZ);
+    scene.add(railLeft);
+
+    const railRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, sideRailLen), railMat);
+    railRight.position.set(innerEdge, railY, sideRailZ);
+    scene.add(railRight);
+
+    // 階層サインプレート（後方正面）
+    const sc = document.createElement('canvas');
+    sc.width = 256; sc.height = 64;
+    const sctx = sc.getContext('2d');
+    sctx.fillStyle = '#090d22'; sctx.fillRect(0, 0, 256, 64);
+    sctx.strokeStyle = '#' + railColor.toString(16).padStart(6, '0');
+    sctx.lineWidth = 6; sctx.strokeRect(4, 4, 248, 56);
+    sctx.font = '900 30px sans-serif'; sctx.fillStyle = '#ffffff'; sctx.textAlign = 'center';
+    sctx.fillText(labelText, 128, 43);
+    const signTex = new THREE.CanvasTexture(sc);
+    const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05), new THREE.MeshBasicMaterial({ map: signTex }));
+    signMesh.position.set(0, baseY - 0.7, innerEdge - 0.05);
+    signMesh.rotation.y = Math.PI;
+    scene.add(signMesh);
+  };
+
+  // 2階スタンド（2F）
+  buildStandTier(11.0, 5, 1.1, 4.0, 0.55, 0x00e5ff, '🪑 2F STAND');
+  // 3階スタンド（3F 天空席）
+  buildStandTier(16.6, 5, 1.1, 8.8, 0.6, 0xffea00, '🦅 3F SKY STAND');
 }
 
 function buildStageAndIdols() {
@@ -1491,7 +1679,6 @@ function buildStageAndIdols() {
   edge.position.set(0, 1.5, -6.5);
   scene.add(edge);
 
-  // 巨大LEDスクリーン
   const sc = document.createElement('canvas');
   sc.width = 512; sc.height = 256;
   screenCtx = sc.getContext('2d');
@@ -1500,7 +1687,6 @@ function buildStageAndIdols() {
   screenMesh.position.set(0, 5.4, -13.2);
   scene.add(screenMesh);
 
-  // スポットライト＆レーザー
   const beamCols = [0xff00aa, 0x00f0ff, 0xffea00, 0x00ff88, 0xaa00ff];
   for (let i = 0; i < 5; i++) {
     const x = -7.5 + i * 3.75;
@@ -1519,7 +1705,6 @@ function buildStageAndIdols() {
     laserBeams.push({ mesh: beam, phase: i * 1.2 });
   }
 
-  // 3人組アイドル
   const idolCols = [0xff4081, 0x00e5ff, 0xffea00];
   const idolX = [-3.4, 0, 3.4];
   idolCols.forEach((col, i) => {
@@ -1543,25 +1728,48 @@ function buildStageAndIdols() {
   });
 }
 
-// 130人以上の観客を InstancedMesh で超軽量描画
 function buildInstancedAudience() {
   const cols = [0xff4081, 0x00e5ff, 0xffea00, 0x69f0ae, 0xe040fb];
+  const pushAud = (x, y, z, seat) => {
+    audienceData.push({
+      baseX: x, baseY: y, baseZ: z,
+      x, y, z, seat,
+      vx: 0, vy: 0, vz: 0,
+      knocked: 0, dazzle: 0, rotX: 0, rotZ: 0,
+      phase: Math.random() * Math.PI * 2,
+      color: new THREE.Color(cols[Math.floor(Math.random() * cols.length)])
+    });
+  };
+
+  // 1F アリーナ観客（約120人）
   for (let row = 0; row < 9; row++) {
     for (let col = -7; col <= 7; col++) {
       const x = col * 1.32 + (Math.random() - 0.5) * 0.35;
       const z = -4.2 + row * 1.65 + (Math.random() - 0.5) * 0.35;
-      // 初期スポーン周辺は少し空ける
       if (Math.abs(x) < 1.3 && Math.abs(z - 5.5) < 1.3) continue;
-      audienceData.push({
-        baseX: x, baseZ: z,
-        x, y: 0, z,
-        vx: 0, vy: 0, vz: 0,
-        knocked: 0, dazzle: 0, rotX: 0, rotZ: 0,
-        phase: Math.random() * Math.PI * 2,
-        color: new THREE.Color(cols[Math.floor(Math.random() * cols.length)])
-      });
+      pushAud(x, 0, z, 'arena');
     }
   }
+
+  // 2F・3F スタンド観客（合計約170人 → 総計約290人）
+  const populateStand = (innerEdge, steps, stepDepth, baseY, stepH, seat) => {
+    for (let s = 0; s < steps; s++) {
+      const y = baseY + s * stepH;
+      const mid = innerEdge + (s + 0.5) * stepDepth;
+      // 後方スタンド
+      for (let x = -innerEdge + 0.8; x <= innerEdge - 0.8; x += 2.2) {
+        if (Math.abs(x) < 1.4 && s === 0) continue; // プレイヤー初期位置を空ける
+        pushAud(x + (Math.random() - 0.5) * 0.4, y, mid, seat);
+      }
+      // 左右サイドスタンド
+      for (let z = -4.8; z <= innerEdge - 0.8; z += 2.3) {
+        pushAud(-mid, y, z + (Math.random() - 0.5) * 0.4, seat);
+        pushAud(mid, y, z + (Math.random() - 0.5) * 0.4, seat);
+      }
+    }
+  };
+  populateStand(11.0, 5, 1.1, 4.0, 0.55, 'stand2');
+  populateStand(16.6, 5, 1.1, 8.8, 0.6, 'stand3');
 
   const count = audienceData.length;
   audBodyMesh = new THREE.InstancedMesh(
@@ -1584,35 +1792,7 @@ function buildInstancedAudience() {
     audStickMesh.setColorAt(i, audienceData[i].color);
   }
   audStickMesh.instanceColor.needsUpdate = true;
-
   scene.add(audBodyMesh, audHeadMesh, audStickMesh);
-}
-
-function spawnAudienceSpeech(x, y, z, text, color = '#ffeb3b') {
-  if (speechSprites.length > (state.highQuality ? 16 : 8)) return;
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 96;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(10, 10, 25, 0.88)';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.roundRect(8, 8, 240, 76, 20);
-  ctx.fill(); ctx.stroke();
-
-  ctx.font = '900 32px sans-serif';
-  ctx.fillStyle = color;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 128, 48);
-
-  const tex = new THREE.CanvasTexture(c);
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
-  const sp = new THREE.Sprite(mat);
-  sp.position.set(x, y + 2.1, z);
-  sp.scale.set(2.1, 0.78, 1);
-  scene.add(sp);
-  speechSprites.push({ sp, tex, age: 0 });
 }
 
 function buildPlayerHands() {
@@ -1692,18 +1872,171 @@ function buildPlayerHands() {
   uctx.fillStyle = '#ff00aa'; uctx.fillText('俺を見ろ!!', 256, 115);
   uctx.font = '900 54px sans-serif';
   uctx.fillStyle = '#00ffea'; uctx.fillText('結婚して❤レスくれ', 256, 200);
+  const uchiwaTex = new THREE.CanvasTexture(uc);
   uchiwaMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(1.15, 0.58),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(uc), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ map: uchiwaTex, side: THREE.DoubleSide })
   );
   uchiwaMesh.position.set(0, 0.62, -0.35);
   uchiwaMesh.visible = false;
   handGroup.add(uchiwaMesh);
+  handGroup.userData.uchiwaTex = uchiwaTex;
+}
+
+// 三人称視点（TPS）用 3D厄介オタクアバター（法被・ハチマキ・タオル・UOホルダー・リフト土台2人・神跳びポオーラ）
+function buildPlayerAvatarTPS() {
+  playerAvatarGroup = new THREE.Group();
+  playerAvatarGroup.visible = false;
+
+  avatarBody = new THREE.Group();
+  playerAvatarGroup.add(avatarBody);
+
+  // 推し色ネオン法被（胴体）
+  const happi = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.34, 1.05, 10),
+    new THREE.MeshStandardMaterial({ color: 0xff00aa, emissive: 0x660044, roughness: 0.45 })
+  );
+  happi.position.y = 0.85;
+  avatarBody.add(happi);
+
+  // 首かけマフラータオル
+  const towel = new THREE.Mesh(
+    new THREE.TorusGeometry(0.24, 0.065, 8, 16),
+    new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x004466 })
+  );
+  towel.rotation.x = Math.PI / 2;
+  towel.position.y = 1.32;
+  avatarBody.add(towel);
+
+  // 腰のUOホルダー（大量のオレンジスティック）
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const holderStick = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.32, 5),
+      new THREE.MeshBasicMaterial({ color: 0xff7700 })
+    );
+    holderStick.position.set(Math.cos(a) * 0.33, 0.55, Math.sin(a) * 0.33);
+    holderStick.rotation.z = Math.cos(a) * 0.2;
+    avatarBody.add(holderStick);
+  }
+
+  // 頭＋ハチマキ
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.23, 10, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffe0bd })
+  );
+  head.position.y = 1.56;
+  avatarBody.add(head);
+
+  const hachimaki = new THREE.Mesh(
+    new THREE.TorusGeometry(0.22, 0.035, 6, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffea00 })
+  );
+  hachimaki.rotation.x = Math.PI / 2;
+  hachimaki.position.y = 1.62;
+  avatarBody.add(hachimaki);
+
+  // 左右の腕＋ペンライト
+  const armGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.55, 7);
+  const armMat = new THREE.MeshStandardMaterial({ color: 0xff00aa });
+  avatarLArm = new THREE.Group();
+  avatarLArm.position.set(-0.36, 1.25, 0);
+  const lArmMesh = new THREE.Mesh(armGeo, armMat);
+  lArmMesh.position.y = 0.22;
+  const lStick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 6), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+  lStick.position.y = 0.62;
+  avatarLArm.add(lArmMesh, lStick);
+  avatarBody.add(avatarLArm);
+
+  avatarRArm = new THREE.Group();
+  avatarRArm.position.set(0.36, 1.25, 0);
+  const rArmMesh = new THREE.Mesh(armGeo, armMat);
+  rArmMesh.position.y = 0.22;
+  const rStick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 6), new THREE.MeshBasicMaterial({ color: 0xff00aa }));
+  rStick.position.y = 0.62;
+  avatarRArm.add(rArmMesh, rStick);
+  avatarBody.add(avatarRArm);
+
+  // TPS用アクション装備（UOリング・光害孔雀・バルログ・デカうちわ）
+  avatarUO = new THREE.Mesh(
+    new THREE.TorusGeometry(0.45, 0.06, 8, 20),
+    new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+  );
+  avatarUO.position.set(0.45, 1.65, -0.35);
+  avatarUO.visible = false;
+  avatarBody.add(avatarUO);
+
+  avatarKougai = kougaiGroup.clone();
+  avatarKougai.position.set(0, 1.75, -0.45);
+  avatarKougai.scale.setScalar(1.3);
+  avatarKougai.visible = false;
+  avatarBody.add(avatarKougai);
+
+  avatarBalrog = balrogGroup.clone();
+  avatarBalrog.position.set(0, 1.65, -0.35);
+  avatarBalrog.scale.setScalar(1.35);
+  avatarBalrog.visible = false;
+  avatarBody.add(avatarBalrog);
+
+  avatarUchiwa = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.25, 0.62),
+    new THREE.MeshBasicMaterial({ map: handGroup.userData.uchiwaTex, side: THREE.DoubleSide })
+  );
+  avatarUchiwa.position.set(0, 2.25, -0.15);
+  avatarUchiwa.visible = false;
+  avatarBody.add(avatarUchiwa);
+
+  // リフト発動時の屈強な土台オタク仲間2人
+  liftBuddiesGroup = new THREE.Group();
+  liftBuddiesGroup.visible = false;
+  [-0.42, 0.42].forEach(bx => {
+    const bGroup = new THREE.Group();
+    const bBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.26, 0.3, 1.15, 8),
+      new THREE.MeshStandardMaterial({ color: 0x222844 })
+    );
+    bBody.position.y = 0.65;
+    const bHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.21, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xe0b899 })
+    );
+    bHead.position.y = 1.4;
+    bGroup.add(bBody, bHead);
+    bGroup.position.set(bx, 0, 0.05);
+    liftBuddiesGroup.add(bGroup);
+  });
+  playerAvatarGroup.add(liftBuddiesGroup);
+
+  // 神跳びポ時の金色オーラ
+  godAuraGroup = new THREE.Group();
+  godAuraGroup.visible = false;
+  const auraRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.95, 0.08, 10, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffea00, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending })
+  );
+  const auraSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.85, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xffd700, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending })
+  );
+  auraRing.position.y = 1.1;
+  auraSphere.position.y = 1.1;
+  godAuraGroup.add(auraRing, auraSphere);
+  avatarBody.add(godAuraGroup);
+
+  scene.add(playerAvatarGroup);
 }
 
 function buildStaffs() {
-  const startPositions = [[-7.2, -4.5], [7.2, -4.5], [0, 8.8]];
-  startPositions.forEach(([sx, sz], i) => {
+  const configs = [
+    { sx: -7.2, sz: -4.5, seat: 'arena' },
+    { sx: 7.2, sz: -4.5, seat: 'arena' },
+    { sx: 0, sz: 8.8, seat: 'arena' },
+    { sx: -12.5, sz: 3.0, seat: 'stand2' },
+    { sx: 12.5, sz: 3.0, seat: 'stand2' },
+    { sx: -18.0, sz: 4.0, seat: 'stand3' },
+    { sx: 18.0, sz: 4.0, seat: 'stand3' }
+  ];
+  configs.forEach(({ sx, sz, seat }, i) => {
     const g = new THREE.Group();
     g.visible = false;
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.35, 8), new THREE.MeshStandardMaterial({ color: 0x111111 }));
@@ -1722,9 +2055,10 @@ function buildStaffs() {
     cone.position.set(0, 1.5, 0.3);
     g.add(cone);
 
-    g.position.set(sx, 0, sz);
+    const sy = getFloorHeight(sx, sz, seat);
+    g.position.set(sx, sy, sz);
     scene.add(g);
-    staffs.push({ group: g, coneMat, baseX: sx, baseZ: sz, phase: i * 2.1 });
+    staffs.push({ group: g, coneMat, baseX: sx, baseZ: sz, seat, phase: i * 2.1 });
   });
 }
 
@@ -1769,6 +2103,11 @@ function buildBalrogPillar() {
   scene.add(balrogPillar);
 }
 
+/**
+ * ============================================================================
+ * 演出・スコア・跳びポ・MIX・10種アクションロジック
+ * ============================================================================
+ */
 let flashTimeout = null;
 function triggerFlash(bg, opacity = 0.7) {
   const el = document.getElementById('flash-overlay');
@@ -1787,7 +2126,7 @@ function showCallText(text, color = '#ffea00', extreme = false) {
   el.textContent = text;
   if (!extreme) el.style.color = color;
   el.style.left = (35 + Math.random() * 30) + '%';
-  el.style.top = (28 + Math.random() * 24) + '%';
+  el.style.top = (26 + Math.random() * 24) + '%';
   layer.appendChild(el);
   setTimeout(() => el.remove(), 1150);
 }
@@ -1808,49 +2147,189 @@ function spawnFloatingScore(text, color = '#00ffcc') {
 function spawnShockwave(colorHex, speed = 18) {
   const geo = new THREE.RingGeometry(0.35, 0.55, 28);
   const mat = new THREE.MeshBasicMaterial({
-    color: colorHex,
-    transparent: true,
-    opacity: 0.9,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
+    color: colorHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(state.posX, 0.15, state.posZ);
+  mesh.position.set(state.posX, state.floorY + 0.15, state.posZ);
   scene.add(mesh);
   shockwaves.push({ mesh, age: 0, speed });
 }
 
 let sharedParticleGeo = null;
-function spawnParticles(count, colorHex, speed = 7) {
-  if (!sharedParticleGeo) sharedParticleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+function spawnParticles(count, colorHex, speed = 7, origin = null) {
+  if (!sharedParticleGeo) sharedParticleGeo = new THREE.BoxGeometry(0.15, 0.15, 0.15);
   const actualCount = state.highQuality ? count : Math.max(2, Math.floor(count * 0.5));
   const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+  const ox = origin ? origin.x : state.posX;
+  const oy = origin ? origin.y : (state.floorY + state.baseEyeY + state.liftHeight + state.jumpY - 0.2);
+  const oz = origin ? origin.z : state.posZ;
   for (let i = 0; i < actualCount; i++) {
-    if (particles.length > (state.highQuality ? 90 : 40)) break;
+    if (particles.length > (state.highQuality ? 110 : 48)) break;
     const mesh = new THREE.Mesh(sharedParticleGeo, mat);
-    mesh.position.set(state.posX, state.baseEyeY + state.liftHeight + state.jumpY - 0.2, state.posZ);
+    mesh.position.set(ox, oy, oz);
     scene.add(mesh);
     const a = Math.random() * Math.PI * 2;
-    const spd = speed * (0.4 + Math.random() * 0.8);
+    const spd = speed * (0.4 + Math.random() * 0.85);
     particles.push({
       mesh,
       vx: Math.cos(a) * spd,
-      vy: 3.0 + Math.random() * speed * 0.75,
+      vy: 3.0 + Math.random() * speed * 0.85,
       vz: Math.sin(a) * spd,
       age: 0
     });
   }
 }
 
+function spawnStageFireworks() {
+  const fwCols = [0xffea00, 0xff00aa, 0x00f0ff, 0x69f0ae];
+  [-5.5, 0, 5.5].forEach((fx, i) => {
+    spawnParticles(16, fwCols[i % fwCols.length], 11, { x: fx, y: 6.5, z: -10.5 });
+  });
+}
+
+function spawnAudienceSpeech(x, y, z, text, color = '#ffeb3b') {
+  if (speechSprites.length > (state.highQuality ? 16 : 8)) return;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(10, 10, 25, 0.88)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 240, 76, 20);
+  ctx.fill(); ctx.stroke();
+
+  ctx.font = '900 32px sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 48);
+
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sp = new THREE.Sprite(mat);
+  sp.position.set(x, y + 2.1, z);
+  sp.scale.set(2.1, 0.78, 1);
+  scene.add(sp);
+  speechSprites.push({ sp, tex, age: 0 });
+}
+
+function reactNearbyAudience(type, maxSpeeches = 2, radius = 6.5, customPhrases = null) {
+  const basePhrases = customPhrases || AUDIENCE_REACTIONS[type] || AUDIENCE_REACTIONS.light;
+  const col = type === 'mosh' ? '#ff5252' : (type === 'early' ? '#ff80ab' : (type === 'noise' ? '#ffea00' : '#00e5ff'));
+  let count = 0;
+  for (let i = 0; i < audienceData.length; i++) {
+    const a = audienceData[i];
+    if (a.seat !== state.seat) continue;
+    const d = Math.hypot(a.x - state.posX, a.z - state.posZ);
+    if (d < radius) {
+      a.dazzle = Math.min(2.2, a.dazzle + 1.2);
+      if (count < maxSpeeches && Math.random() < 0.48) {
+        const useStand = state.seat !== 'arena' && !customPhrases && Math.random() < 0.55;
+        const pool = useStand ? AUDIENCE_REACTIONS.stand : basePhrases;
+        const txt = pool[Math.floor(Math.random() * pool.length)];
+        spawnAudienceSpeech(a.x, a.y, a.z, txt, col);
+        count++;
+      }
+    }
+  }
+}
+
+// --- 座席エリアごとの床高さ計算・移動範囲クランプ・席切替 ---
+function getFloorHeight(x, z, seat = state.seat) {
+  if (seat === 'arena') return 0;
+  const inner = seat === 'stand2' ? 11.0 : 16.6;
+  const stepDepth = 1.1;
+  const baseY = seat === 'stand2' ? 4.0 : 8.8;
+  const stepH = seat === 'stand2' ? 0.55 : 0.6;
+  const distFromInner = Math.max(0, Math.max(Math.abs(x) - inner, z - inner));
+  const stepIdx = Math.min(4, Math.floor(distFromInner / stepDepth));
+  return baseY + stepIdx * stepH;
+}
+
+function isStandFrontRail() {
+  if (state.seat === 'arena') return false;
+  const inner = state.seat === 'stand2' ? 11.0 : 16.6;
+  const dist = Math.max(Math.abs(state.posX) - inner, state.posZ - inner);
+  return dist < 1.15;
+}
+
+function clampPositionForSeat(x, z, seat = state.seat) {
+  if (seat === 'arena') {
+    return {
+      x: Math.max(VENUE_BOUNDS.minX, Math.min(VENUE_BOUNDS.maxX, x)),
+      z: Math.max(VENUE_BOUNDS.minZ, Math.min(VENUE_BOUNDS.maxZ, z))
+    };
+  }
+  const inner = seat === 'stand2' ? 11.45 : 17.05;
+  const outer = seat === 'stand2' ? 16.0 : 21.6;
+  let nx = Math.max(-outer, Math.min(outer, x));
+  let nz = Math.max(-5.2, Math.min(outer, z));
+
+  // 内側の吹き抜け（アリーナ側）への落下防止クランプ
+  if (Math.abs(nx) < inner && nz < inner) {
+    const dx = inner - Math.abs(nx);
+    const dz = inner - nz;
+    if (dx < dz) {
+      nx = (nx >= 0 ? 1 : -1) * inner;
+    } else {
+      nz = inner;
+    }
+  }
+  return { x: nx, z: nz };
+}
+
+function updateSeatUI() {
+  const labels = { arena: '🏟️ 1Fアリーナ', stand2: '🪑 2Fスタンド', stand3: '🦅 3F天空席' };
+  const btn = document.getElementById('btn-seat-mode');
+  if (btn) btn.textContent = labels[state.seat];
+  document.querySelectorAll('#title-seat-bar .audio-opt').forEach(b => {
+    b.classList.toggle('active', b.dataset.seat === state.seat);
+  });
+}
+
+function setSeatMode(newSeat, announce = true) {
+  state.seat = newSeat;
+  if (newSeat === 'arena') {
+    state.posX = 0; state.posZ = 5.5;
+    state.yaw = 0; state.pitch = 0.05;
+  } else if (newSeat === 'stand2') {
+    state.posX = 0; state.posZ = 11.7;
+    state.yaw = 0; state.pitch = -0.22;
+  } else {
+    state.posX = 0; state.posZ = 17.3;
+    state.yaw = 0; state.pitch = -0.36;
+  }
+  state.floorY = getFloorHeight(state.posX, state.posZ, newSeat);
+  state.jumpY = 0; state.jumpVel = 0; state.isGrounded = true;
+  state.dashVX = 0; state.dashVZ = 0;
+  updateSeatUI();
+  if (announce && state.running) {
+    const msg = newSeat === 'arena' ? '🏟️ 1F アリーナ席へ移動！' :
+                newSeat === 'stand2' ? '🪑 2F スタンド席へ移動！' : '🦅 3F 天空席へ降臨！！';
+    showCallText(msg, '#00f0ff', false);
+  }
+}
+
+function cycleSeatMode() {
+  const order = ['arena', 'stand2', 'stand3'];
+  const next = order[(order.indexOf(state.seat) + 1) % order.length];
+  setSeatMode(next, true);
+}
+
 function addScore(basePts, label = '', hateAdd = 5) {
   state.combo++;
+  if (state.combo > state.maxCombo) state.maxCombo = state.combo;
   state.comboTimer = 3.2;
 
   const secMultMap = { a: 1.0, b: 1.0, sabi: 1.5, ochisabi: 3.0, lassabi: 2.0 };
   let mult = secMultMap[state.section] || 1.0;
-  if (state.posZ <= -2.5) mult *= 1.25;
+  if (state.seat === 'arena' && state.posZ <= -2.5) mult *= 1.25;
+  if (isStandFrontRail()) mult *= 1.20;
+  if (state.seat === 'stand3' && (label.includes('光害') || label.includes('BALROG') || label.includes('MIX') || label.includes('家虎'))) {
+    mult *= 1.25;
+  }
   if (state.isLifted) mult *= 2.0;
   const comboMult = 1 + Math.min(state.combo, 50) * 0.05;
 
@@ -1867,10 +2346,7 @@ function addScore(basePts, label = '', hateAdd = 5) {
 
   let newRankIdx = state.currentRankIdx;
   for (let i = RANKS.length - 1; i >= 0; i--) {
-    if (state.score >= RANKS[i].score) {
-      newRankIdx = i;
-      break;
-    }
+    if (state.score >= RANKS[i].score) { newRankIdx = i; break; }
   }
   if (newRankIdx > state.currentRankIdx) {
     state.currentRankIdx = newRankIdx;
@@ -1882,25 +2358,80 @@ function addScore(basePts, label = '', hateAdd = 5) {
   spawnFloatingScore(`${tag}+${gained.toLocaleString()}`, color);
 }
 
-function reactNearbyAudience(type, maxSpeeches = 2, radius = 6.5, customPhrases = null) {
-  const phrases = customPhrases || AUDIENCE_REACTIONS[type] || AUDIENCE_REACTIONS.light;
-  const col = type === 'mosh' ? '#ff5252' : (type === 'noise' ? '#ffea00' : '#00e5ff');
-  let count = 0;
-  for (let i = 0; i < audienceData.length; i++) {
-    const a = audienceData[i];
-    const d = Math.hypot(a.x - state.posX, a.z - state.posZ);
-    if (d < radius) {
-      a.dazzle = Math.min(2.2, a.dazzle + 1.2);
-      if (count < maxSpeeches && Math.random() < 0.42) {
-        const txt = phrases[Math.floor(Math.random() * phrases.length)];
-        spawnAudienceSpeech(a.x, a.y, a.z, txt, col);
-        count++;
-      }
+// --- 跳びポ（跳びポイント）システム ---
+function triggerTobipo() {
+  if (!state.running || state.tobipo.active) return;
+  const beatDur = 60 / state.bpm;
+  state.tobipo.active = true;
+  state.tobipo.maxTime = beatDur * 4; // 4拍カウントダウン
+  state.tobipo.timer = state.tobipo.maxTime;
+  state.tobipo.judged = false;
+  state.tobipo.lastCountBeep = 4;
+  document.getElementById('tobipo-hud').style.display = 'flex';
+}
+
+function updateTobipo(dt) {
+  const tp = state.tobipo;
+  const masaiBtn = document.getElementById('act-masai');
+  const masaiLabel = document.getElementById('masai-label');
+
+  if (tp.crowdJumpTimer > 0) tp.crowdJumpTimer = Math.max(0, tp.crowdJumpTimer - dt);
+
+  if (!tp.active) {
+    tp.nextAutoTimer -= dt;
+    if (tp.nextAutoTimer <= 0) {
+      triggerTobipo();
+      const beatDur = 60 / state.bpm;
+      tp.nextAutoTimer = state.mode === 'ochisabi' ? beatDur * 14 : beatDur * 24;
     }
+    masaiBtn.classList.remove('tobipo-ready');
+    masaiLabel.textContent = 'マサイ跳躍';
+    return;
+  }
+
+  tp.timer -= dt;
+  const hud = document.getElementById('tobipo-hud');
+  const ring = document.getElementById('tobipo-ring');
+  const txt = document.getElementById('tobipo-text');
+
+  const ratio = Math.max(0, tp.timer / tp.maxTime);
+  ring.style.transform = `scale(${1.0 + ratio * 1.65})`;
+
+  const beatDur = 60 / state.bpm;
+  const beatsLeft = Math.ceil(tp.timer / beatDur);
+
+  if (beatsLeft < tp.lastCountBeep && beatsLeft >= 1) {
+    tp.lastCountBeep = beatsLeft;
+    sound.playTobipoCount(beatsLeft === 1);
+  }
+
+  if (tp.timer <= 0.35 && tp.timer >= -0.22) {
+    txt.textContent = '⚡ 跳べ!!';
+    txt.style.color = '#ffea00';
+    masaiBtn.classList.add('tobipo-ready');
+    masaiLabel.textContent = '⚡ 跳べ!!';
+  } else if (tp.timer > 0.35) {
+    txt.textContent = String(Math.min(3, Math.max(1, beatsLeft)));
+    txt.style.color = '#00ffcc';
+    masaiBtn.classList.remove('tobipo-ready');
+    masaiLabel.textContent = '準備...';
+  }
+
+  // 跳びポジャスト通過時に周囲の観客・アイドルが一斉ジャンプ
+  if (tp.timer <= 0 && tp.crowdJumpTimer <= 0) {
+    tp.crowdJumpTimer = 0.75;
+  }
+
+  // 判定ウィンドウ終了
+  if (tp.timer < -0.25) {
+    tp.active = false;
+    hud.style.display = 'none';
+    masaiBtn.classList.remove('tobipo-ready');
+    masaiLabel.textContent = 'マサイ跳躍';
   }
 }
 
-// --- 18種MIX連続展開ロジック ---
+// --- 18種MIX連続展開 ---
 function getSelectedMix() {
   return MIX_LIST.find(m => m.id === state.selectedMixId) || MIX_LIST[0];
 }
@@ -1911,6 +2442,9 @@ function fireMixPhrase(mix, idx) {
   const isOchi = state.section === 'ochisabi';
   sound.playCall(isOchi || isLast, 1.0 + idx * 0.06);
   showCallText(phrase, mix.color, isLast || isOchi);
+  state.ledMixText = phrase;
+  state.ledMixColor = mix.color;
+  state.ledMixTimer = 2.0;
   spawnShockwave(new THREE.Color(mix.color).getHex(), isLast ? 24 : 17);
   if (isLast) spawnParticles(12, new THREE.Color(mix.color).getHex(), 8);
   addScore(isLast ? 320 : 140, isLast ? `${mix.short}完走!` : `${mix.short}!`, isLast ? 10 : 5);
@@ -1921,7 +2455,6 @@ function fireMixPhrase(mix, idx) {
 
 function actCall() {
   if (!state.running) return;
-  // 既にMIX展開中なら、連打で次のフレーズへ即加速＆コンボ加算！
   if (state.activeMix) {
     state.activeMix.index++;
     if (state.activeMix.index < state.activeMix.mix.phrases.length) {
@@ -1972,9 +2505,26 @@ function cycleMix(dir) {
   showCallText(`📜 MIX切替：${MIX_LIST[next].name}`, MIX_LIST[next].color, false);
 }
 
+// --- 視点切替（FPS ↔ TPS） ---
+function toggleCameraMode() {
+  state.cameraMode = (state.cameraMode === 'fps') ? 'tps' : 'fps';
+  const btn = document.getElementById('btn-cam-mode');
+  if (state.cameraMode === 'tps') {
+    btn.textContent = '🎥 3人称';
+    btn.classList.add('cam-tps');
+    handGroup.visible = false;
+    playerAvatarGroup.visible = true;
+  } else {
+    btn.textContent = '👁️ 1人称';
+    btn.classList.remove('cam-tps');
+    handGroup.visible = true;
+    playerAvatarGroup.visible = false;
+  }
+}
+
 // --- BPM TAP TEMPO & セクション手動切替 ---
 function setBPM(newBpm) {
-  state.bpm = Math.max(60, Math.min(240, Math.round(newBpm)));
+  state.bpm = Math.max(80, Math.min(240, Math.round(newBpm)));
   sound.setBPM(state.bpm);
   document.getElementById('sync-bpm-display').textContent = `${state.bpm} BPM`;
 }
@@ -1989,8 +2539,7 @@ function handleTapTempo() {
   if (state.tapTimes.length >= 2) {
     let sum = 0;
     for (let i = 1; i < state.tapTimes.length; i++) sum += state.tapTimes[i] - state.tapTimes[i - 1];
-    const avgMs = sum / (state.tapTimes.length - 1);
-    setBPM(60000 / avgMs);
+    setBPM(60000 / (sum / (state.tapTimes.length - 1)));
   }
 }
 
@@ -2006,11 +2555,7 @@ function setManualSection(sec) {
 }
 
 function updateAudioModeUI() {
-  const labels = {
-    builtin: '🎵 内蔵BGM',
-    external_se: '🎧 外部+SE',
-    external_silent: '🔇 完全無音'
-  };
+  const labels = { builtin: '🎵 内蔵BGM', external_se: '🎧 外部+SE', external_silent: '🔇 完全無音' };
   const hudBtn = document.getElementById('btn-audio-mode');
   if (hudBtn) hudBtn.textContent = labels[state.audioMode];
   document.querySelectorAll('#title-audio-bar .audio-opt').forEach(b => {
@@ -2018,7 +2563,7 @@ function updateAudioModeUI() {
   });
 }
 
-// --- 10種類の厄介アクション（actCall以外） ---
+// --- 10種類の厄介アクション ---
 function actUO() {
   if (!state.running) return;
   state.uoSpinTimer = 0.55;
@@ -2041,7 +2586,54 @@ function actKougai() {
 
 function actMasai() {
   if (!state.running) return;
-  if (!state.isGrounded && state.jumpY > 0.6) return;
+  if (!state.isGrounded && state.jumpY > 0.65) return;
+
+  // 跳びポ判定
+  if (state.tobipo.active && !state.tobipo.judged) {
+    const tDiff = state.tobipo.timer;
+    if (Math.abs(tDiff) <= 0.18) {
+      // 🌟 神跳びポ (PERFECT)
+      state.tobipo.judged = true;
+      state.tobipo.active = false;
+      document.getElementById('tobipo-hud').style.display = 'none';
+      state.jumpVel = 18.2;
+      state.isGrounded = false;
+      state.godJumpTimer = 1.45;
+      state.godTobipoCount++;
+      state.shakeTime = 0.45;
+      sound.playGodTobipo();
+      triggerFlash('radial-gradient(circle, #ffffff 0%, #ffea00 50%, transparent 100%)', 0.72);
+      showCallText('🌟 神跳びポ (PERFECT)!! 🌟', '#ffea00', true);
+      spawnShockwave(0xffea00, 28);
+      spawnStageFireworks();
+      addScore(1500, '神跳びポ!!', 12);
+      return;
+    } else if (Math.abs(tDiff) <= 0.38) {
+      // ✨ ナイス跳びポ (GOOD)
+      state.tobipo.judged = true;
+      state.tobipo.active = false;
+      document.getElementById('tobipo-hud').style.display = 'none';
+      state.jumpVel = 14.5;
+      state.isGrounded = false;
+      sound.playMasai(true);
+      showCallText('✨ ナイス跳びポ (GOOD)! ✨', '#00ffcc', false);
+      spawnShockwave(0x00ffcc, 20);
+      addScore(650, 'ナイス跳びポ!', 8);
+      return;
+    } else if (tDiff > 0.38 && tDiff <= 1.35) {
+      // 💨 早漏マサイ (EARLY)
+      state.tobipo.judged = true;
+      state.jumpVel = 7.5;
+      state.isGrounded = false;
+      state.combo = 0;
+      sound.playBuzzer();
+      showCallText('💨 早漏マサイ (フライング)!!', '#ff5252', false);
+      reactNearbyAudience('early', 4, 8.0);
+      return;
+    }
+  }
+
+  // 通常マサイ跳躍
   const now = performance.now();
   const isRhythm = (now - state.lastLandTime) < 430 && state.lastLandTime > 0;
   state.jumpVel = isRhythm ? 12.6 : 10.8;
@@ -2101,7 +2693,6 @@ function actMosh() {
   if (!state.running || state.cd.mosh > 0) return;
   state.cd.mosh = 4.0;
   state.moshTimer = 0.45;
-  // 向いている方向へダッシュ突撃
   state.dashVX = -Math.sin(state.yaw) * 18.0;
   state.dashVZ = -Math.cos(state.yaw) * 18.0;
   state.shakeTime = 0.35;
@@ -2110,6 +2701,7 @@ function actMosh() {
   let hits = 0;
   for (let i = 0; i < audienceData.length; i++) {
     const a = audienceData[i];
+    if (a.seat !== state.seat) continue;
     const dx = a.x - state.posX;
     const dz = a.z - state.posZ;
     const d = Math.hypot(dx, dz);
@@ -2125,10 +2717,10 @@ function actMosh() {
   state.moshHits += hits;
   if (hits > 0) reactNearbyAudience('mosh', 3, 6.5);
 
-  if (state.posZ < -2.6) {
+  if ((state.seat === 'arena' && state.posZ < -2.6) || isStandFrontRail()) {
     state.jumpVel = 9.5;
     state.isGrounded = false;
-    showCallText('🤘 最前柵ダイブ決まった！！ 🤘', '#ff4081', true);
+    showCallText(state.seat === 'arena' ? '🤘 最前柵ダイブ決まった！！ 🤘' : '🤘 スタンド手すりダイブ（危険）！！ 🤘', '#ff4081', true);
     addScore(650 + hits * 80, '柵ダイブ!', 20);
   } else {
     showCallText(`🐂 モッシュ突撃！(${hits}人吹っ飛ばし)`, '#ff6d00', false);
@@ -2159,6 +2751,7 @@ function updateSongSection(dt) {
     state.sectionTimer += dt;
     if (state.sectionTimer >= state.sectionDuration) {
       state.sectionTimer = 0;
+      const prev = state.section;
       if (state.mode === 'ochisabi') {
         state.section = (state.section === 'ochisabi') ? 'sabi' : 'ochisabi';
         state.sectionDuration = (state.section === 'ochisabi') ? 6.5 : 4.5;
@@ -2168,6 +2761,10 @@ function updateSongSection(dt) {
         const next = order[(order.indexOf(state.section) + 1) % order.length];
         state.section = next;
         state.sectionDuration = durs[next];
+      }
+      // サビ突入や落ちサビ明けに跳びポを自動誘発
+      if ((prev === 'b' && state.section === 'sabi') || (prev === 'ochisabi' && state.section === 'lassabi')) {
+        triggerTobipo();
       }
     }
   } else {
@@ -2213,7 +2810,8 @@ function updateStaffs(dt, t) {
   let nearestDist = 999;
 
   staffs.forEach(s => {
-    if (isChasing) {
+    const sameFloor = (s.seat === state.seat);
+    if (isChasing && sameFloor) {
       const dx = state.posX - s.group.position.x;
       const dz = state.posZ - s.group.position.z;
       const dist = Math.hypot(dx, dz);
@@ -2222,15 +2820,27 @@ function updateStaffs(dt, t) {
       s.group.rotation.y = Math.atan2(dx, dz);
       const spd = 2.0 + (state.hate / 100) * 1.9;
       if (dist > 1.2) {
-        s.group.position.x += (dx / dist) * spd * dt;
-        s.group.position.z += (dz / dist) * spd * dt;
+        const clamped = clampPositionForSeat(
+          s.group.position.x + (dx / dist) * spd * dt,
+          s.group.position.z + (dz / dist) * spd * dt,
+          s.seat
+        );
+        s.group.position.x = clamped.x;
+        s.group.position.z = clamped.z;
       }
+      s.group.position.y = getFloorHeight(s.group.position.x, s.group.position.z, s.seat);
       s.coneMat.opacity = 0.34;
     } else {
-      s.group.position.x = s.baseX + Math.sin(t * 0.75 + s.phase) * 3.8;
-      s.group.position.z = s.baseZ + Math.cos(t * 0.55 + s.phase) * 1.8;
+      const clamped = clampPositionForSeat(
+        s.baseX + Math.sin(t * 0.75 + s.phase) * 3.8,
+        s.baseZ + Math.cos(t * 0.55 + s.phase) * 2.4,
+        s.seat
+      );
+      s.group.position.x = clamped.x;
+      s.group.position.z = clamped.z;
+      s.group.position.y = getFloorHeight(clamped.x, clamped.z, s.seat);
       s.group.rotation.y = Math.atan2(Math.cos(t * 0.75 + s.phase), -Math.sin(t * 0.55 + s.phase));
-      s.coneMat.opacity = 0.15;
+      s.coneMat.opacity = sameFloor ? 0.16 : 0.06;
     }
   });
 
@@ -2264,31 +2874,38 @@ function updateWarningUI() {
   });
 }
 
-// タクティカル・ミニマップ描画
 const minimapCanvas = document.getElementById('minimap');
 const mCtx = minimapCanvas.getContext('2d');
 
 function drawMinimap() {
   const w = 110, h = 110;
   mCtx.clearRect(0, 0, w, h);
-
-  // 背景
-  mCtx.fillStyle = 'rgba(8, 12, 30, 0.9)';
+  mCtx.fillStyle = 'rgba(8, 12, 30, 0.92)';
   mCtx.fillRect(0, 0, w, h);
 
-  // ステージ（上部）
-  mCtx.fillStyle = 'rgba(0, 240, 255, 0.35)';
-  mCtx.fillRect(15, 6, 80, 14);
-  // 最前エリア
-  mCtx.fillStyle = 'rgba(255, 0, 170, 0.28)';
-  mCtx.fillRect(15, 22, 80, 13);
+  // ステージ
+  mCtx.fillStyle = 'rgba(0, 240, 255, 0.38)';
+  mCtx.fillRect(28, 6, 54, 11);
 
-  const mapX = (x) => 55 + (x / 11) * 42;
-  const mapZ = (z) => 22 + ((z + 5.5) / 16.5) * 76;
+  // スタンド2F/3F コの字シルエット
+  mCtx.strokeStyle = state.seat === 'stand3' ? 'rgba(255, 234, 0, 0.75)' : 'rgba(255, 234, 0, 0.22)';
+  mCtx.lineWidth = 6;
+  mCtx.strokeRect(10, 18, 90, 82);
 
-  // スタッフ＋赤い視界コーン
+  mCtx.strokeStyle = state.seat === 'stand2' ? 'rgba(0, 229, 255, 0.75)' : 'rgba(0, 229, 255, 0.22)';
+  mCtx.lineWidth = 6;
+  mCtx.strokeRect(19, 18, 72, 72);
+
+  // アリーナ最前エリア
+  mCtx.fillStyle = state.seat === 'arena' ? 'rgba(255, 0, 170, 0.35)' : 'rgba(255, 0, 170, 0.12)';
+  mCtx.fillRect(28, 18, 54, 10);
+
+  const mapX = (x) => 55 + (x / 23) * 46;
+  const mapZ = (z) => 20 + ((z + 6) / 29) * 78;
+
   if (state.mode === 'thrill') {
     staffs.forEach(s => {
+      if (s.seat !== state.seat) return;
       const sx = mapX(s.group.position.x);
       const sz = mapZ(s.group.position.z);
       const ang = s.group.rotation.y;
@@ -2298,41 +2915,46 @@ function drawMinimap() {
       mCtx.fillStyle = 'rgba(255, 23, 68, 0.35)';
       mCtx.beginPath();
       mCtx.moveTo(0, 0);
-      mCtx.arc(0, 0, 20, Math.PI / 2 - 0.45, Math.PI / 2 + 0.45);
+      mCtx.arc(0, 0, 18, Math.PI / 2 - 0.45, Math.PI / 2 + 0.45);
       mCtx.closePath();
       mCtx.fill();
       mCtx.restore();
 
       mCtx.fillStyle = '#ff1744';
       mCtx.beginPath();
-      mCtx.arc(sx, sz, 3.8, 0, Math.PI * 2);
+      mCtx.arc(sx, sz, 3.6, 0, Math.PI * 2);
       mCtx.fill();
     });
   }
 
-  // プレイヤー＋視界コーン
   const px = mapX(state.posX);
   const pz = mapZ(state.posZ);
   mCtx.save();
   mCtx.translate(px, pz);
   mCtx.rotate(-state.yaw);
-  mCtx.fillStyle = 'rgba(0, 255, 204, 0.32)';
+  mCtx.fillStyle = 'rgba(0, 255, 204, 0.35)';
   mCtx.beginPath();
   mCtx.moveTo(0, 0);
-  mCtx.arc(0, 0, 18, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
+  mCtx.arc(0, 0, 16, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
   mCtx.closePath();
   mCtx.fill();
   mCtx.restore();
 
   mCtx.fillStyle = '#00ffcc';
   mCtx.beginPath();
-  mCtx.arc(px, pz, 4.2, 0, Math.PI * 2);
+  mCtx.arc(px, pz, 4.0, 0, Math.PI * 2);
   mCtx.fill();
+
+  // 現在階層ラベル
+  mCtx.font = '900 11px Orbitron, sans-serif';
+  mCtx.fillStyle = '#ffea00';
+  mCtx.textAlign = 'center';
+  mCtx.fillText(state.seat === 'arena' ? '1F' : (state.seat === 'stand2' ? '2F' : '3F'), 55, 106);
 }
 
 /**
  * ============================================================================
- * ゲーム開始・終了・マルチタッチ＆PC入力設定
+ * ゲーム開始・終了・入力コントロール設定
  * ============================================================================
  */
 function startGame(mode) {
@@ -2340,25 +2962,29 @@ function startGame(mode) {
   state.mode = mode;
   state.running = true;
   state.activeMix = null;
-  state.score = 0; state.combo = 0; state.comboTimer = 0;
+  state.score = 0; state.combo = 0; state.maxCombo = 0; state.comboTimer = 0;
   state.timeLeft = mode === 'ochisabi' ? 60.0 : 90.0;
   state.hate = 0; state.warnings = 0; state.warningCooldown = 0;
-  state.uoCount = 0; state.ochisabiBreaks = 0; state.moshHits = 0; state.currentRankIdx = 0;
+  state.uoCount = 0; state.ochisabiBreaks = 0; state.moshHits = 0; state.godTobipoCount = 0;
+  state.currentRankIdx = 0;
 
   state.section = mode === 'ochisabi' ? 'sabi' : 'a';
   state.sectionTimer = 0;
   state.sectionDuration = mode === 'ochisabi' ? 3.0 : 8.0;
 
-  state.posX = 0; state.posZ = 5.5; state.dashVX = 0; state.dashVZ = 0;
-  state.jumpY = 0; state.jumpVel = 0; state.isGrounded = true;
+  state.tobipo.active = false;
+  state.tobipo.nextAutoTimer = mode === 'ochisabi' ? 4.0 : 7.5;
+  document.getElementById('tobipo-hud').style.display = 'none';
+
+  setSeatMode(state.seat, false);
   state.isLifted = false; state.liftHeight = 0;
   state.uchiwaActive = false; state.otageiTimer = 0; state.circleTimer = 0; state.balrogTimer = 0;
   state.cd = { balrog: 0, otagei: 0, mosh: 0, circle: 0 };
-  state.yaw = 0; state.pitch = 0.05;
 
   staffs.forEach(s => {
     s.group.visible = (mode === 'thrill');
-    s.group.position.set(s.baseX, 0, s.baseZ);
+    const sy = getFloorHeight(s.baseX, s.baseZ, s.seat);
+    s.group.position.set(s.baseX, sy, s.baseZ);
   });
 
   document.getElementById('title-screen').style.display = 'none';
@@ -2384,6 +3010,7 @@ function endGame(ejected = false) {
   state.running = false;
   state.uoHolding = false;
   state.joyX = 0; state.joyY = 0;
+  state.tobipo.active = false;
   sound.stopBGM();
 
   document.getElementById('hud').style.display = 'none';
@@ -2391,6 +3018,7 @@ function endGame(ejected = false) {
   document.getElementById('joystick-zone').style.display = 'none';
   document.getElementById('mix-drawer').style.display = 'none';
   document.getElementById('sync-panel').style.display = 'none';
+  document.getElementById('tobipo-hud').style.display = 'none';
   document.getElementById('screen-frame').className = '';
   document.getElementById('result-screen').style.display = 'flex';
 
@@ -2405,19 +3033,27 @@ function endGame(ejected = false) {
 
   document.getElementById('res-title').textContent = RANKS[state.currentRankIdx].name;
   document.getElementById('res-score').textContent = state.score.toLocaleString();
+  document.getElementById('res-maxcombo').textContent = state.maxCombo + ' COMBO';
+  document.getElementById('res-tobipo').textContent = state.godTobipoCount + ' 回';
   document.getElementById('res-ochisabi').textContent = state.ochisabiBreaks + ' 回';
-  document.getElementById('res-uo').textContent = state.uoCount + ' 本';
-  document.getElementById('res-mosh').textContent = state.moshHits + ' 人';
 }
 
 function setupControls() {
-  // iOS Safari / Android Chrome 向けオーディオ自動アンロック（完全無音時は起動しない）
   const unlockOnce = () => { if (state.audioMode !== 'external_silent') sound.unlock(); };
   window.addEventListener('pointerdown', unlockOnce, { passive: true });
   window.addEventListener('touchstart', unlockOnce, { passive: true });
   window.addEventListener('keydown', unlockOnce, { passive: true });
 
-  // タイトル画面サウンドモード選択
+  document.getElementById('btn-cam-mode').addEventListener('click', toggleCameraMode);
+  document.getElementById('btn-seat-mode').addEventListener('click', cycleSeatMode);
+
+  document.querySelectorAll('#title-seat-bar .audio-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.seat = btn.dataset.seat;
+      updateSeatUI();
+    });
+  });
+
   document.querySelectorAll('#title-audio-bar .audio-opt').forEach(btn => {
     btn.addEventListener('click', () => {
       state.audioMode = btn.dataset.amode;
@@ -2426,7 +3062,6 @@ function setupControls() {
     });
   });
 
-  // HUDサウンドモード3段階切替
   document.getElementById('btn-audio-mode').addEventListener('click', () => {
     const order = ['builtin', 'external_se', 'external_silent'];
     state.audioMode = order[(order.indexOf(state.audioMode) + 1) % order.length];
@@ -2434,7 +3069,6 @@ function setupControls() {
     updateAudioModeUI();
   });
 
-  // 外部音楽シンクロパネル開閉＆操作
   const syncPanel = document.getElementById('sync-panel');
   document.getElementById('btn-sync-toggle').addEventListener('click', () => {
     syncPanel.style.display = (syncPanel.style.display === 'flex') ? 'none' : 'flex';
@@ -2447,8 +3081,9 @@ function setupControls() {
   document.getElementById('btn-sec-sabi').addEventListener('click', () => setManualSection('sabi'));
   document.getElementById('btn-sec-ochi').addEventListener('click', () => setManualSection('ochisabi'));
   document.getElementById('btn-sec-las').addEventListener('click', () => setManualSection('lassabi'));
+  document.getElementById('btn-tobipo-manual').addEventListener('click', triggerTobipo);
 
-  // MIX選択ドロワー構築
+  // MIX選択ドロワー
   let activeMixCat = 'all';
   const mixDrawer = document.getElementById('mix-drawer');
   const mixGrid = document.getElementById('mix-grid');
@@ -2484,13 +3119,8 @@ function setupControls() {
     updateMixBadge();
     renderMixGrid();
   });
-  document.getElementById('btn-mix-open').addEventListener('click', () => {
-    renderMixGrid();
-    mixDrawer.style.display = 'flex';
-  });
-  document.getElementById('btn-mix-close').addEventListener('click', () => {
-    mixDrawer.style.display = 'none';
-  });
+  document.getElementById('btn-mix-open').addEventListener('click', () => { renderMixGrid(); mixDrawer.style.display = 'flex'; });
+  document.getElementById('btn-mix-close').addEventListener('click', () => { mixDrawer.style.display = 'none'; });
 
   document.getElementById('start-free').addEventListener('click', () => startGame('free'));
   document.getElementById('start-thrill').addEventListener('click', () => startGame('thrill'));
@@ -2502,27 +3132,20 @@ function setupControls() {
   });
   document.getElementById('btn-finish').addEventListener('click', () => endGame(false));
 
-  document.getElementById('btn-gfx').addEventListener('click', () => {
-    state.highQuality = !state.highQuality;
-    applyGraphicsQuality();
-  });
+  document.getElementById('btn-gfx').addEventListener('click', () => { state.highQuality = !state.highQuality; applyGraphicsQuality(); });
   document.getElementById('btn-joy').addEventListener('click', () => {
     state.showJoystick = !state.showJoystick;
-    if (state.running) {
-      document.getElementById('joystick-zone').style.display = state.showJoystick ? 'flex' : 'none';
-    }
+    if (state.running) document.getElementById('joystick-zone').style.display = state.showJoystick ? 'flex' : 'none';
   });
 
-  // --- マルチタッチ対応 アナログ仮想ジョイスティック ---
+  // マルチタッチ仮想ジョイスティック
   const joyZone = document.getElementById('joystick-zone');
   const joyKnob = document.getElementById('joystick-knob');
-  let joyPointerId = null;
-  let joyCenterX = 0, joyCenterY = 0;
+  let joyPointerId = null, joyCenterX = 0, joyCenterY = 0;
   const maxJoyRadius = 38;
 
   joyZone.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
+    e.preventDefault(); e.stopPropagation();
     if (joyPointerId !== null) return;
     joyPointerId = e.pointerId;
     joyZone.setPointerCapture(e.pointerId);
@@ -2531,84 +3154,64 @@ function setupControls() {
     joyCenterY = rect.top + rect.height / 2;
     updateJoystick(e.clientX, e.clientY);
   });
-
   joyZone.addEventListener('pointermove', (e) => {
     if (e.pointerId !== joyPointerId) return;
     e.preventDefault();
     updateJoystick(e.clientX, e.clientY);
   });
-
   const endJoystick = (e) => {
     if (e.pointerId !== joyPointerId) return;
-    joyPointerId = null;
-    state.joyX = 0; state.joyY = 0;
+    joyPointerId = null; state.joyX = 0; state.joyY = 0;
     joyKnob.style.transform = 'translate(0px, 0px)';
   };
   joyZone.addEventListener('pointerup', endJoystick);
   joyZone.addEventListener('pointercancel', endJoystick);
 
   function updateJoystick(cx, cy) {
-    let dx = cx - joyCenterX;
-    let dy = cy - joyCenterY;
+    let dx = cx - joyCenterX, dy = cy - joyCenterY;
     const dist = Math.hypot(dx, dy);
-    if (dist > maxJoyRadius) {
-      dx = (dx / dist) * maxJoyRadius;
-      dy = (dy / dist) * maxJoyRadius;
-    }
+    if (dist > maxJoyRadius) { dx = (dx / dist) * maxJoyRadius; dy = (dy / dist) * maxJoyRadius; }
     joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     state.joyX = dx / maxJoyRadius;
     state.joyY = dy / maxJoyRadius;
   }
 
-  // --- マルチタッチ対応 視点回転（画面空きスペースのドラッグ） ---
+  // マルチタッチ視点回転
   const container = document.getElementById('canvas-container');
   let lookPointerId = null, lastLookX = 0, lastLookY = 0;
-
   container.addEventListener('pointerdown', (e) => {
     if (lookPointerId !== null) return;
     lookPointerId = e.pointerId;
     container.setPointerCapture(e.pointerId);
-    lastLookX = e.clientX;
-    lastLookY = e.clientY;
+    lastLookX = e.clientX; lastLookY = e.clientY;
   });
-
   container.addEventListener('pointermove', (e) => {
     if (e.pointerId !== lookPointerId) return;
-    const dx = e.clientX - lastLookX;
-    const dy = e.clientY - lastLookY;
-    state.yaw -= dx * 0.0045;
-    state.pitch = Math.max(-0.55, Math.min(0.75, state.pitch - dy * 0.0035));
-    lastLookX = e.clientX;
-    lastLookY = e.clientY;
+    state.yaw -= (e.clientX - lastLookX) * 0.0045;
+    state.pitch = Math.max(-0.55, Math.min(0.75, state.pitch - (e.clientY - lastLookY) * 0.0035));
+    lastLookX = e.clientX; lastLookY = e.clientY;
   });
-
-  const endLook = (e) => {
-    if (e.pointerId !== lookPointerId) return;
-    lookPointerId = null;
-  };
+  const endLook = (e) => { if (e.pointerId === lookPointerId) lookPointerId = null; };
   container.addEventListener('pointerup', endLook);
   container.addEventListener('pointercancel', endLook);
 
-  // --- 10種アクションボタン（マルチタッチ独立ID対応） ---
+  // 10種アクションボタン
   const uoBtn = document.getElementById('act-uo');
   let uoPointerId = null;
   uoBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault(); e.stopPropagation();
-    uoPointerId = e.pointerId;
-    uoBtn.setPointerCapture(e.pointerId);
+    uoPointerId = e.pointerId; uoBtn.setPointerCapture(e.pointerId);
     state.uoHolding = true; uoBtn.classList.add('pressed'); actUO();
   });
   const endUO = (e) => {
     if (e.pointerId !== uoPointerId) return;
-    uoPointerId = null;
-    state.uoHolding = false; uoBtn.classList.remove('pressed');
+    uoPointerId = null; state.uoHolding = false; uoBtn.classList.remove('pressed');
   };
   uoBtn.addEventListener('pointerup', endUO);
   uoBtn.addEventListener('pointercancel', endUO);
 
   const bindBtn = (id, fn) => {
-    const el = document.getElementById(id);
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
+    document.getElementById(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
   };
   bindBtn('act-kougai', actKougai);
   bindBtn('act-masai', actMasai);
@@ -2620,7 +3223,7 @@ function setupControls() {
   bindBtn('act-mosh', actMosh);
   bindBtn('act-circle', actCircle);
 
-  // --- PCキーボード ---
+  // PCキーボード
   window.addEventListener('keydown', (e) => {
     if (!state.running) return;
     const c = e.code; state.keys[c] = true;
@@ -2634,6 +3237,9 @@ function setupControls() {
     else if (c === 'Digit7' && !e.repeat) actUchiwa();
     else if (c === 'Digit8' && !e.repeat) actMosh();
     else if (c === 'Digit9' && !e.repeat) actCircle();
+    else if ((c === 'KeyV' || c === 'KeyC') && !e.repeat) toggleCameraMode();
+    else if (c === 'KeyG' && !e.repeat) cycleSeatMode();
+    else if (c === 'KeyP' && !e.repeat) triggerTobipo();
     else if (c === 'KeyM' && !e.repeat) {
       if (mixDrawer.style.display === 'flex') mixDrawer.style.display = 'none';
       else { renderMixGrid(); mixDrawer.style.display = 'flex'; }
@@ -2675,15 +3281,18 @@ function updateScreen(t, beat) {
   }
 
   ctx.save();
-  ctx.font = '900 42px sans-serif';
+  ctx.font = '900 40px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = state.section === 'ochisabi' ? '#80d8ff' : '#ffffff';
-  ctx.shadowColor = state.section === 'ochisabi' ? '#00b0ff' : '#ff00aa';
+  const showMix = state.ledMixTimer > 0 && state.ledMixText;
+  ctx.fillStyle = showMix ? state.ledMixColor : (state.section === 'ochisabi' ? '#80d8ff' : '#ffffff');
+  ctx.shadowColor = showMix ? state.ledMixColor : (state.section === 'ochisabi' ? '#00b0ff' : '#ff00aa');
   ctx.shadowBlur = 18;
-  const msg = state.balrogTimer > 0 ? '💥 BALROG MAXIMUM!! 💥' :
+  const msg = showMix ? state.ledMixText :
+              state.balrogTimer > 0 ? '💥 BALROG MAXIMUM!! 💥' :
+              state.tobipo.active ? '⚡ 跳びポ到来!! ⚡' :
               state.section === 'ochisabi' ? '✨ 落ちサビ（静寂タイム） ✨' :
               state.section === 'lassabi' ? '🔥 LAST CHORUS!! 🔥' : '★ GOHOU LIVE 3D DX ★';
-  ctx.fillText(msg, w / 2, 120 + Math.sin(t * 8) * 5);
+  ctx.fillText(msg, w / 2, 122 + Math.sin(t * 8) * 5);
   ctx.restore();
   screenTexture.needsUpdate = true;
 }
@@ -2696,9 +3305,13 @@ function animate() {
   const t = now * 0.001;
   const beat = Math.pow(1 - ((t * (state.bpm / 60)) % 1), 3);
 
+  if (state.ledMixTimer > 0) state.ledMixTimer = Math.max(0, state.ledMixTimer - dt);
   updateScreen(t, beat);
 
   const isOchi = state.section === 'ochisabi';
+  const isTobipoCrouch = state.tobipo.active && state.tobipo.timer > 0.05 && state.tobipo.timer < 1.1;
+  const isCrowdJump = state.tobipo.crowdJumpTimer > 0;
+
   ambientLight.intensity = isOchi ? 0.25 : 0.85;
   soloSpotLight.intensity = isOchi ? 3.6 : 0;
   stageLights.forEach(l => { l.intensity = isOchi ? 0.1 : (state.section === 'lassabi' ? 2.4 : 1.5); });
@@ -2708,8 +3321,17 @@ function animate() {
     b.mesh.rotation.x = Math.cos(t * (state.bpm / 110) + b.phase) * 0.25 + 0.25;
   });
 
+  // アイドルアニメーション（跳びポ前のしゃがみ込み＆ジャンプ連動）
   idols.forEach(idol => {
-    if (isOchi && !idol.isCenter) {
+    if (isTobipoCrouch) {
+      idol.group.position.y = 1.2;
+      idol.lArm.rotation.z = 1.3;
+      idol.rArm.rotation.z = -1.3;
+    } else if (isCrowdJump) {
+      idol.group.position.y = 1.5 + Math.sin((state.tobipo.crowdJumpTimer / 0.75) * Math.PI) * 1.1;
+      idol.lArm.rotation.z = 0.15;
+      idol.rArm.rotation.z = -0.15;
+    } else if (isOchi && !idol.isCenter) {
       idol.group.position.y = 1.5;
     } else {
       const spd = isOchi ? 2.2 : (state.bpm / 60) * Math.PI;
@@ -2720,19 +3342,16 @@ function animate() {
     }
   });
 
-  // ゲームプレイ中ロジック
   if (state.running) {
     updateSongSection(dt);
+    updateTobipo(dt);
     updateActiveMix(dt);
     updateStaffs(dt, t);
 
-    // Q/E キーによる視点回転（PC向け補助）
     if (state.keys['KeyQ']) state.yaw += 2.2 * dt;
     if (state.keys['KeyE']) state.yaw -= 2.2 * dt;
 
-    // 360度カメラ基準の自由移動（WASD/矢印 + 仮想ジョイスティック）
-    let inputX = state.joyX;
-    let inputZ = state.joyY;
+    let inputX = state.joyX, inputZ = state.joyY;
     if (state.keys['KeyW'] || state.keys['ArrowUp']) inputZ -= 1;
     if (state.keys['KeyS'] || state.keys['ArrowDown']) inputZ += 1;
     if (state.keys['KeyA'] || state.keys['ArrowLeft']) inputX -= 1;
@@ -2742,17 +3361,18 @@ function animate() {
     if (len > 1) { inputX /= len; inputZ /= len; }
 
     const moveSpeed = state.isLifted ? 2.8 : 5.4;
-    const sinY = Math.sin(state.yaw);
-    const cosY = Math.cos(state.yaw);
+    const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
     const worldVX = (inputX * cosY + inputZ * sinY) * moveSpeed + state.dashVX;
     const worldVZ = (-inputX * sinY + inputZ * cosY) * moveSpeed + state.dashVZ;
 
-    state.posX = Math.max(VENUE_BOUNDS.minX, Math.min(VENUE_BOUNDS.maxX, state.posX + worldVX * dt));
-    state.posZ = Math.max(VENUE_BOUNDS.minZ, Math.min(VENUE_BOUNDS.maxZ, state.posZ + worldVZ * dt));
+    const clampedPos = clampPositionForSeat(state.posX + worldVX * dt, state.posZ + worldVZ * dt, state.seat);
+    state.posX = clampedPos.x;
+    state.posZ = clampedPos.z;
+    const targetFloorY = getFloorHeight(state.posX, state.posZ, state.seat);
+    state.floorY += (targetFloorY - state.floorY) * Math.min(1, dt * 14);
     state.dashVX *= Math.pow(0.02, dt);
     state.dashVZ *= Math.pow(0.02, dt);
 
-    // ジャンプ物理
     if (!state.isGrounded) {
       state.jumpY += state.jumpVel * dt;
       state.jumpVel -= 26.0 * dt;
@@ -2778,19 +3398,14 @@ function animate() {
     if (state.circleTimer > 0) {
       state.circleTimer = Math.max(0, state.circleTimer - dt);
       circleGroup.visible = true;
-      circleGroup.position.set(state.posX, 0, state.posZ);
+      circleGroup.position.set(state.posX, state.floorY, state.posZ);
       circleGroup.rotation.y += dt * 4.8;
-      circleMembers.forEach((m, idx) => {
-        m.mesh.position.y = Math.abs(Math.sin(t * 11 + idx)) * 0.55;
-      });
+      circleMembers.forEach((m, idx) => { m.mesh.position.y = Math.abs(Math.sin(t * 11 + idx)) * 0.55; });
       state.circleTick += dt;
-      if (state.circleTick >= 0.65) {
-        state.circleTick = 0;
-        addScore(140, 'サークル回転!', 5);
-      }
+      if (state.circleTick >= 0.65) { state.circleTick = 0; addScore(140, 'サークル回転!', 5); }
     } else circleGroup.visible = false;
 
-    ['uoSpinTimer', 'kougaiTimer', 'balrogTimer', 'otageiTimer', 'moshTimer', 'shakeTime', 'warningCooldown'].forEach(k => {
+    ['uoSpinTimer', 'kougaiTimer', 'balrogTimer', 'otageiTimer', 'moshTimer', 'shakeTime', 'warningCooldown', 'godJumpTimer'].forEach(k => {
       if (state[k] > 0) state[k] = Math.max(0, state[k] - dt);
     });
     ['balrog', 'otagei', 'mosh', 'circle'].forEach(k => {
@@ -2808,13 +3423,14 @@ function animate() {
       document.getElementById('hud-time').textContent = state.timeLeft.toFixed(1);
     }
 
-    // HUD & バフ更新
     document.getElementById('hud-score').textContent = state.score.toLocaleString();
     document.getElementById('hud-rank').textContent = RANKS[state.currentRankIdx].name;
     document.getElementById('hud-combo').textContent = state.combo;
 
     const buffs = [];
-    if (state.posZ <= -2.5) buffs.push('🚧最前エリアx1.25');
+    if (state.seat === 'arena' && state.posZ <= -2.5) buffs.push('🚧最前エリアx1.25');
+    if (isStandFrontRail()) buffs.push('🚧スタンド最前柵x1.20');
+    if (state.seat === 'stand3') buffs.push('🦅天空席x1.25');
     if (state.isLifted) buffs.push('👑リフトx2');
     if (state.uchiwaActive) buffs.push('🪧デカうちわ');
     if (state.otageiTimer > 0) buffs.push('⚡高速オタ芸');
@@ -2826,32 +3442,28 @@ function animate() {
     drawMinimap();
   }
 
-  // InstancedMesh 観客の一括更新（ソフト押し分け＋吹き飛び＋怯み）
+  // InstancedMesh 観客更新（跳びポしゃがみ込み＆一斉ジャンプ連動）
+  const crowdJumpY = isCrowdJump ? Math.sin((state.tobipo.crowdJumpTimer / 0.75) * Math.PI) * 0.95 : 0;
+  const crowdCrouchY = isTobipoCrouch ? -0.25 : 0;
+
   for (let i = 0; i < audienceData.length; i++) {
     const a = audienceData[i];
     if (a.knocked > 0) {
       a.knocked -= dt;
-      a.x += a.vx * dt;
-      a.z += a.vz * dt;
-      a.y = Math.max(0, a.y + a.vy * dt);
+      a.x += a.vx * dt; a.z += a.vz * dt;
+      a.y = Math.max(a.baseY, a.y + a.vy * dt);
       a.vy -= 18 * dt;
       a.rotX += dt * 7;
-      if (a.knocked <= 0) {
-        a.x = a.baseX; a.y = 0; a.z = a.baseZ; a.rotX = 0; a.rotZ = 0;
-      }
+      if (a.knocked <= 0) { a.x = a.baseX; a.y = a.baseY; a.z = a.baseZ; a.rotX = 0; a.rotZ = 0; }
     } else {
-      // プレイヤーとのソフト衝突（歩くと観客が軽く避ける）
-      if (state.running) {
-        const dx = a.x - state.posX;
-        const dz = a.z - state.posZ;
+      if (state.running && a.seat === state.seat) {
+        const dx = a.x - state.posX, dz = a.z - state.posZ;
         const d = Math.hypot(dx, dz);
         if (d < 0.85 && d > 0.01) {
           const push = (0.85 - d) * 3.5 * dt;
-          a.x += (dx / d) * push;
-          a.z += (dz / d) * push;
+          a.x += (dx / d) * push; a.z += (dz / d) * push;
         } else {
-          a.x += (a.baseX - a.x) * 2.0 * dt;
-          a.z += (a.baseZ - a.z) * 2.0 * dt;
+          a.x += (a.baseX - a.x) * 2.0 * dt; a.z += (a.baseZ - a.z) * 2.0 * dt;
         }
       }
       if (a.dazzle > 0) {
@@ -2860,20 +3472,18 @@ function animate() {
       } else a.rotZ = 0;
     }
 
-    // Body
-    dummyObj.position.set(a.x, a.y + 0.65, a.z);
+    const baseY = a.knocked > 0 ? a.y : Math.max(a.baseY, a.baseY + crowdJumpY + crowdCrouchY);
+    dummyObj.position.set(a.x, baseY + 0.65, a.z);
     dummyObj.rotation.set(a.rotX, 0, a.rotZ);
     dummyObj.updateMatrix();
     audBodyMesh.setMatrixAt(i, dummyObj.matrix);
 
-    // Head
-    dummyObj.position.set(a.x, a.y + 1.42, a.z);
+    dummyObj.position.set(a.x, baseY + 1.42, a.z);
     dummyObj.updateMatrix();
     audHeadMesh.setMatrixAt(i, dummyObj.matrix);
 
-    // Stick
     const wave = Math.sin(t * (state.bpm / 60) * Math.PI * 2 + a.phase);
-    dummyObj.position.set(a.x + 0.3, a.y + 1.45 + wave * (isOchi ? 0.05 : 0.16), a.z - 0.18);
+    dummyObj.position.set(a.x + 0.3, baseY + 1.45 + wave * (isOchi ? 0.05 : 0.16), a.z - 0.18);
     dummyObj.rotation.set(wave * (isOchi ? 0.15 : 0.45) + a.rotX, 0, a.rotZ);
     dummyObj.updateMatrix();
     audStickMesh.setMatrixAt(i, dummyObj.matrix);
@@ -2885,15 +3495,13 @@ function animate() {
   // 吹き出し・衝撃波・パーティクル更新
   for (let i = speechSprites.length - 1; i >= 0; i--) {
     const s = speechSprites[i];
-    s.age += dt;
-    s.sp.position.y += dt * 0.65;
+    s.age += dt; s.sp.position.y += dt * 0.65;
     s.sp.material.opacity = Math.max(0, 1 - s.age / 1.35);
     if (s.age > 1.35) { scene.remove(s.sp); s.tex.dispose(); s.sp.material.dispose(); speechSprites.splice(i, 1); }
   }
   for (let i = shockwaves.length - 1; i >= 0; i--) {
     const sw = shockwaves[i];
-    sw.age += dt;
-    sw.mesh.scale.setScalar(1 + sw.age * sw.speed);
+    sw.age += dt; sw.mesh.scale.setScalar(1 + sw.age * sw.speed);
     sw.mesh.material.opacity = Math.max(0, 0.9 - sw.age * 1.8);
     if (sw.age > 0.55) { scene.remove(sw.mesh); sw.mesh.geometry.dispose(); sw.mesh.material.dispose(); shockwaves.splice(i, 1); }
   }
@@ -2901,28 +3509,64 @@ function animate() {
     const p = particles[i];
     p.age += dt;
     p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
-    p.vy -= 14 * dt;
-    p.mesh.rotation.x += dt * 8; p.mesh.rotation.y += dt * 8;
+    p.vy -= 14 * dt; p.mesh.rotation.x += dt * 8; p.mesh.rotation.y += dt * 8;
     if (p.age > 0.95) { scene.remove(p.mesh); particles.splice(i, 1); }
   }
 
-  // カメラ＆シェイク＆オタ芸スウェイ
+  // TPS アバター位置・アニメーション更新
+  playerAvatarGroup.position.set(state.posX, state.floorY + state.jumpY, state.posZ);
+  playerAvatarGroup.rotation.y = state.yaw;
+  avatarBody.position.y = state.liftHeight;
+  liftBuddiesGroup.visible = state.isLifted;
+
+  if (state.godJumpTimer > 0) {
+    godAuraGroup.visible = true;
+    godAuraGroup.rotation.y += dt * 8;
+    avatarLArm.rotation.z = 0.35;
+    avatarRArm.rotation.z = -0.35;
+    avatarBody.rotation.y = Math.sin(t * 14) * 0.35;
+  } else {
+    godAuraGroup.visible = false;
+    avatarBody.rotation.y = 0;
+    const armSpeed = state.otageiTimer > 0 ? 28 : (state.bpm / 60) * Math.PI * 2;
+    avatarLArm.rotation.z = 0.55 + Math.sin(t * armSpeed) * (state.otageiTimer > 0 ? 1.1 : 0.35);
+    avatarRArm.rotation.z = -0.55 - Math.sin(t * armSpeed) * (state.otageiTimer > 0 ? 1.1 : 0.35);
+  }
+
+  avatarUO.visible = state.uoSpinTimer > 0;
+  if (avatarUO.visible) avatarUO.rotation.z += dt * 36;
+  avatarKougai.visible = state.kougaiTimer > 0;
+  avatarBalrog.visible = state.balrogTimer > 0;
+  avatarUchiwa.visible = state.uchiwaActive;
+
+  // カメラ位置・回転（FPS / TPS切替）
   const sx = state.shakeTime > 0 ? (Math.random() - 0.5) * 0.22 : 0;
   const sy = state.shakeTime > 0 ? (Math.random() - 0.5) * 0.22 : 0;
   const otageiRoll = state.otageiTimer > 0 ? Math.sin(t * 14) * 0.08 : 0;
-  camera.position.set(state.posX + sx, state.baseEyeY + state.liftHeight + state.jumpY + sy, state.posZ);
-  camera.rotation.set(state.pitch, state.yaw, otageiRoll);
 
-  // バルログ光の柱
+  if (state.cameraMode === 'fps') {
+    camera.position.set(state.posX + sx, state.floorY + state.baseEyeY + state.liftHeight + state.jumpY + sy, state.posZ);
+    camera.rotation.set(state.pitch, state.yaw, otageiRoll);
+  } else {
+    const dist = 4.2;
+    const camX = state.posX + Math.sin(state.yaw) * dist;
+    const camZ = state.posZ + Math.cos(state.yaw) * dist;
+    const camY = Math.max(state.floorY + 1.2, state.floorY + state.baseEyeY + state.liftHeight + state.jumpY + 1.45 - state.pitch * 2.2);
+    tpsCamTarget.set(camX + sx, camY + sy, camZ);
+    camera.position.lerp(tpsCamTarget, Math.min(1, dt * 12));
+    camera.lookAt(state.posX, state.floorY + 1.35 + state.liftHeight + state.jumpY, state.posZ - Math.cos(state.yaw) * 1.5);
+  }
+
+  // プレイヤー光源＆バルログ光の柱
+  playerLight.position.set(state.posX, state.floorY + state.baseEyeY + state.liftHeight + state.jumpY, state.posZ);
   if (state.balrogTimer > 0) {
-    const fx = -Math.sin(state.yaw) * 1.2;
-    const fz = -Math.cos(state.yaw) * 1.2;
-    balrogPillar.position.set(state.posX + fx, 8, state.posZ + fz);
+    const fx = -Math.sin(state.yaw) * 1.2, fz = -Math.cos(state.yaw) * 1.2;
+    balrogPillar.position.set(state.posX + fx, state.floorY + 8, state.posZ + fz);
     balrogPillar.material.opacity = (state.balrogTimer / 1.4) * 0.55;
     balrogPillar.rotation.y += dt * 6;
   } else balrogPillar.material.opacity = 0;
 
-  // 手元ペンライト切替
+  // FPS手元ペンライト切替
   uchiwaMesh.visible = state.uchiwaActive;
   normalStick.visible = false; uoGroup.visible = false; kougaiGroup.visible = false;
   balrogGroup.visible = false; otageiGroup.visible = false;
