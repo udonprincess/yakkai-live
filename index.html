@@ -998,7 +998,7 @@
       <div class="game-subtitle">ARENA &amp; STAND EDITION — 1F/2F/3F &amp; FPS/TPS &amp; 跳びポ &amp; MIX18種</div>
       <div class="desc-box">
         <b>🏟️ アリーナ(1F) / 🪑 スタンド2F / 🦅 天空席3F</b>を自由に選んで暴れられる！<br>
-        1人称/3人称視点切替、跳びポタイミングジャンプ、全10種アクション、全18種MIX、外部BGM完全シンクロ搭載！
+        2F・3Fの手すりからジャンプして下の階へダイブも可能！1人称/3人称視点切替、跳びポ、全10種アクション、全18種MIX、外部BGMシンクロ搭載！
       </div>
       <div class="audio-mode-bar" id="title-seat-bar" style="margin-bottom:8px;">
         <button class="audio-opt active" data-seat="arena">🏟️ アリーナ(1F)</button>
@@ -1393,10 +1393,12 @@ const AUDIENCE_REACTIONS = {
   noise: ['落ちサビだぞ！', '空気読め！', '出禁にしろ！', '静かにしろ！'],
   mosh: ['うわぁぁ！', '押すな！', '危ない！', '退場しろ！'],
   early: ['早えよ！', 'フライング草', '早漏マサイ！', 'まだだぞ！'],
-  stand: ['2階から眩しいぞ！', '手すり乗り出すな！', '落ちるぞ！', '天空から家虎すな！', 'アリーナまで光が届いてる！']
+  stand: ['2階から眩しいぞ！', '手すり乗り出すな！', '落ちるぞ！', '天空から家虎すな！', 'アリーナまで光が届いてる！'],
+  dive: ['上から降ってきた！！', '危なすぎだろ！！', '伝説のスタンドダイブ！', '警備員早く来い！！', '物理法則どうなってんだ！']
 };
 
-const VENUE_BOUNDS = { minX: -9.8, maxX: 9.8, minZ: -5.2, maxZ: 10.2 };
+const VENUE_BOUNDS = { minX: -10.5, maxX: 10.5, minZ: -5.2, maxZ: 10.5 };
+const SEAT_LEVEL = { arena: 1, stand2: 2, stand3: 3 };
 
 const state = {
   running: false,
@@ -1459,6 +1461,8 @@ const state = {
   jumpY: 0,
   jumpVel: 0,
   isGrounded: true,
+  isDiving: false,
+  diveFromSeat: null,
   lastLandTime: 0,
   isLifted: false,
   liftHeight: 0,
@@ -2255,7 +2259,14 @@ function isStandFrontRail() {
   return dist < 1.15;
 }
 
-function clampPositionForSeat(x, z, seat = state.seat) {
+function getSeatAtPos(x, z) {
+  const edge = Math.max(Math.abs(x), z);
+  if (edge >= 16.6) return 'stand3';
+  if (edge >= 11.0) return 'stand2';
+  return 'arena';
+}
+
+function clampPositionForSeat(x, z, seat = state.seat, allowDrop = false) {
   if (seat === 'arena') {
     return {
       x: Math.max(VENUE_BOUNDS.minX, Math.min(VENUE_BOUNDS.maxX, x)),
@@ -2267,8 +2278,8 @@ function clampPositionForSeat(x, z, seat = state.seat) {
   let nx = Math.max(-outer, Math.min(outer, x));
   let nz = Math.max(-5.2, Math.min(outer, z));
 
-  // 内側の吹き抜け（アリーナ側）への落下防止クランプ
-  if (Math.abs(nx) < inner && nz < inner) {
+  // 地上にいる時のみ、内側の吹き抜けへの落下防止クランプを適用（ジャンプ中は乗り越え可能）
+  if (!allowDrop && Math.abs(nx) < inner && nz < inner) {
     const dx = inner - Math.abs(nx);
     const dz = inner - nz;
     if (dx < dz) {
@@ -2278,6 +2289,52 @@ function clampPositionForSeat(x, z, seat = state.seat) {
     }
   }
   return { x: nx, z: nz };
+}
+
+function handleStandDiveLanding(fromSeat, toSeat) {
+  const dropFloors = SEAT_LEVEL[fromSeat] - SEAT_LEVEL[toSeat];
+  if (dropFloors <= 0) return;
+
+  const isUltra = dropFloors >= 2;
+  state.shakeTime = isUltra ? 0.75 : 0.45;
+  sound.playMosh();
+  if (isUltra) sound.playGodTobipo();
+
+  triggerFlash(
+    isUltra
+      ? 'radial-gradient(circle, #ffffff 0%, #ffea00 45%, #ff00aa 100%)'
+      : 'radial-gradient(circle, rgba(0,240,255,0.85), rgba(255,0,170,0.45), transparent)',
+    isUltra ? 0.85 : 0.6
+  );
+  spawnShockwave(isUltra ? 0xffea00 : 0x00f0ff, isUltra ? 30 : 22);
+  spawnParticles(isUltra ? 28 : 16, isUltra ? 0xffea00 : 0x00f0ff, isUltra ? 12 : 9);
+
+  // 着地地点の周囲の観客を吹っ飛ばす
+  const blastRadius = isUltra ? 6.5 : 4.5;
+  let hits = 0;
+  for (let i = 0; i < audienceData.length; i++) {
+    const a = audienceData[i];
+    if (a.seat !== toSeat) continue;
+    const dx = a.x - state.posX;
+    const dz = a.z - state.posZ;
+    const d = Math.hypot(dx, dz);
+    if (d < blastRadius) {
+      const ang = Math.atan2(dx, dz);
+      a.vx = Math.sin(ang) * (isUltra ? 12 : 8.5);
+      a.vz = Math.cos(ang) * (isUltra ? 12 : 8.5);
+      a.vy = (isUltra ? 7.0 : 5.0) + Math.random() * 2.5;
+      a.knocked = 2.2;
+      hits++;
+    }
+  }
+  state.moshHits += hits;
+  reactNearbyAudience('dive', isUltra ? 4 : 3, blastRadius + 2.5);
+
+  const label = isUltra
+    ? '🦅 天空3F→1F 直撃ダイブ着地！！ 🦅'
+    : (fromSeat === 'stand3' ? '🦅 3F→2F スタンドダイブ着地！！' : '🪑 2F→1F アリーナダイブ着地！！');
+  showCallText(label, isUltra ? '#ffea00' : '#00f0ff', isUltra);
+  addScore(isUltra ? 1800 : 850, isUltra ? '天空直撃ダイブ!!' : 'スタンドダイブ!', isUltra ? 28 : 16);
 }
 
 function updateSeatUI() {
@@ -2303,6 +2360,7 @@ function setSeatMode(newSeat, announce = true) {
   }
   state.floorY = getFloorHeight(state.posX, state.posZ, newSeat);
   state.jumpY = 0; state.jumpVel = 0; state.isGrounded = true;
+  state.isDiving = false; state.diveFromSeat = null;
   state.dashVX = 0; state.dashVZ = 0;
   updateSeatUI();
   if (announce && state.running) {
@@ -3365,18 +3423,52 @@ function animate() {
     const worldVX = (inputX * cosY + inputZ * sinY) * moveSpeed + state.dashVX;
     const worldVZ = (-inputX * sinY + inputZ * cosY) * moveSpeed + state.dashVZ;
 
-    const clampedPos = clampPositionForSeat(state.posX + worldVX * dt, state.posZ + worldVZ * dt, state.seat);
+    // 2F/3Fでジャンプ中（またはダイブ中）は手すりの内側クランプを解除して下の階へ飛び降り可能に
+    const canDropFromStand = state.seat !== 'arena' && !state.isGrounded && (state.jumpY >= 0.3 || state.isDiving);
+    const clampedPos = clampPositionForSeat(state.posX + worldVX * dt, state.posZ + worldVZ * dt, state.seat, canDropFromStand);
     state.posX = clampedPos.x;
     state.posZ = clampedPos.z;
+
+    // 空中で下の階層のエリアへ越境したか判定
+    if (canDropFromStand) {
+      const underSeat = getSeatAtPos(state.posX, state.posZ);
+      if (SEAT_LEVEL[underSeat] < SEAT_LEVEL[state.seat]) {
+        if (!state.diveFromSeat) state.diveFromSeat = state.seat;
+        const prevSeat = state.seat;
+        state.seat = underSeat;
+        state.isDiving = true;
+        updateSeatUI();
+        sound.playMasai(true);
+        const dropMsg = prevSeat === 'stand3'
+          ? (underSeat === 'arena' ? '🦅 3Fからアリーナへ大ダイブ中！！' : '🦅 3Fから2Fへ飛び降りた！！')
+          : '🪑 2Fからアリーナへダイブ中！！';
+        showCallText(dropMsg, '#00f0ff', false);
+      }
+    }
+
     const targetFloorY = getFloorHeight(state.posX, state.posZ, state.seat);
-    state.floorY += (targetFloorY - state.floorY) * Math.min(1, dt * 14);
+    if (!state.isGrounded) {
+      // 空中では絶対高さを保ったまま真下の床高さに追従させ、自然な放物線で下の階へ着地させる
+      const prevFloorY = state.floorY;
+      state.floorY = targetFloorY;
+      state.jumpY += (prevFloorY - targetFloorY);
+    } else {
+      state.floorY += (targetFloorY - state.floorY) * Math.min(1, dt * 14);
+    }
     state.dashVX *= Math.pow(0.02, dt);
     state.dashVZ *= Math.pow(0.02, dt);
 
     if (!state.isGrounded) {
       state.jumpY += state.jumpVel * dt;
       state.jumpVel -= 26.0 * dt;
-      if (state.jumpY <= 0) { state.jumpY = 0; state.jumpVel = 0; state.isGrounded = true; state.lastLandTime = now; }
+      if (state.jumpY <= 0) {
+        state.jumpY = 0; state.jumpVel = 0; state.isGrounded = true; state.lastLandTime = now;
+        if (state.isDiving && state.diveFromSeat && state.diveFromSeat !== state.seat) {
+          handleStandDiveLanding(state.diveFromSeat, state.seat);
+        }
+        state.isDiving = false;
+        state.diveFromSeat = null;
+      }
     }
     state.liftHeight += ((state.isLifted ? 1.5 : 0) - state.liftHeight) * Math.min(1, dt * 10);
 
